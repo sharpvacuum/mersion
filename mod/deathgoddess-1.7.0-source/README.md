@@ -289,6 +289,48 @@ in debug line numbers only, and comments in the code that was new in 1.1.1 are r
 ./gradlew runClient
 ```
 
+## 1.8.0
+
+- **A phase before the last: the sundered sky.** At 27% health in the fourth phase (`sunderedHealth`) everything
+  stops for twelve seconds, the sky tears open and an enormous eye looks in through the rift
+  (`shaders/core/sky_eye`). It stays there, watching, until she dies. The boss bar now counts six phases; the last
+  still begins at 15% (`phase5Health`).
+- **Harder to hurt than in any other phase.** In the sundered phase she shrugs off 65% of every hit of every kind
+  (`sunderedResistance`, applied after the damage cap, like the resistance of the other phases).
+- **A snap of her fingers.** While the sky tears, every Totem of Undying carried by any player (in hand, in the
+  inventory or on the cursor) burns away in red particles (`sunderedBurnsTotems`). Then she snaps her fingers, with
+  a sound of its own, and every player loses half of their hearts (`sunderedHeartLoss`) until she is dead or far
+  away. On each player's screen their heart burns, hardens and turns to grey stone with red veins that go on
+  beating (`shaders/core/stone_heart`), and the lost hearts are drawn as stone in the health bar.
+- **Strike of Life and Death.** She rises into the air and conducts. Two enormous hands, one pale and one black,
+  come down out of the torn sky and strike the ground on the beat of her own hands, fourteen times, anywhere within
+  a field 60 blocks across: one hand wherever it falls, the other on a player. Each strike is drawn first as a seal
+  10 blocks across, which is exactly what it hits. At the end both come down together.
+- **Punishment of the Five.** She comes apart and stands up again behind the field as a giant, a head and many arms,
+  whole above the waist and fading into nothing below it (`shaders/core/goddess_fade`). Five of her arms come down
+  across the field one after another, each along a strip that is drawn first, then all five at once across the
+  gaps. With the sixth she tears a piece out of the sky itself and drops it on the middle of the field: its seal is
+  48 blocks across and the shock runs on beyond it. Run for the edge.
+- **Gaze of the Beyond.** She goes up to the rift, and the eye looks down. Where it looks there is a column of light
+  that follows a player; then there are two columns, then three. Every time the eye blinks, the ground around each
+  gaze erupts in a ring. At the end it weeps once, and what it weeps is a stone that lands in the middle of the
+  field and sends three rings outward.
+- **Her end is longer.** After the last blow she folds over the wound, what was in her spills out, the threads that
+  held her snap one by one, the eye in the sky looks at her one last time, and she goes up in light and ash. The
+  cinematic is now twenty-eight seconds long.
+- **The run to the finishing blow was fixed.** The players' puppets no longer carry over the pose of the frame
+  before, lean into their run and bank through its turns, and turn their heads to her.
+- **An epilogue.** When the cinematic of her death has played to its end, the last words follow on a dark screen
+  with falling ash: what Limbo is now that death, as it was once understood, no longer exists, what waits after a
+  last breath, and what that leaves for those who did it. `Esc` leaves at any moment; `beyond.epilogue` in
+  `config/deathgoddess-client.toml` turns it off, and `beyond.screenShake` stills the shake of the new attacks.
+- **No more kick during the unveiling.** A server throws out, without asking, a player whose client reports a blow
+  aimed at the player themselves ("Attempting to attack an invalid entity"), which a client looking through a
+  cinematic's camera can find under its crosshair; and a player caught in the air by a cinematic hung there on the
+  server until it threw them out for flying. Clicks at oneself or at a cinematic's puppets are no longer sent, the
+  server drops such clicks and every click from a held player before it reads them, and a held player's position
+  goes on being reported.
+
 ## 1.7.0
 
 - **Two more phases.** At 10% health (`phase4Health`) the third phase no longer ends in her death. She tears the veil
