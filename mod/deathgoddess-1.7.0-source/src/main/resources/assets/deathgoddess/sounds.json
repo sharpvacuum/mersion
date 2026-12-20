@@ -311,5 +311,85 @@
         "stream": true
       }
     ]
+  },
+  "entity.goddess_of_death.sky_tear": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.sky_tear",
+    "sounds": [
+      "deathgoddess:goddess/sky_tear"
+    ]
+  },
+  "entity.goddess_of_death.totem_burn": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.totem_burn",
+    "sounds": [
+      "deathgoddess:goddess/totem_burn"
+    ]
+  },
+  "entity.goddess_of_death.finger_snap": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.finger_snap",
+    "sounds": [
+      "deathgoddess:goddess/finger_snap"
+    ]
+  },
+  "entity.goddess_of_death.heart_stone": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.heart_stone",
+    "sounds": [
+      "deathgoddess:goddess/heart_stone"
+    ]
+  },
+  "entity.goddess_of_death.sky_hands": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.sky_hands",
+    "sounds": [
+      "deathgoddess:goddess/sky_hands"
+    ]
+  },
+  "entity.goddess_of_death.hand_slam": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.hand_slam",
+    "sounds": [
+      "deathgoddess:goddess/hand_slam"
+    ]
+  },
+  "entity.goddess_of_death.giant_rise": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.giant_rise",
+    "sounds": [
+      "deathgoddess:goddess/giant_rise"
+    ]
+  },
+  "entity.goddess_of_death.shard_tear": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.shard_tear",
+    "sounds": [
+      "deathgoddess:goddess/shard_tear"
+    ]
+  },
+  "entity.goddess_of_death.shard_impact": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.shard_impact",
+    "sounds": [
+      "deathgoddess:goddess/shard_impact"
+    ]
+  },
+  "entity.goddess_of_death.beam_open": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.beam_open",
+    "sounds": [
+      "deathgoddess:goddess/beam_open"
+    ]
+  },
+  "entity.goddess_of_death.beam_hum": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.beam_hum",
+    "sounds": [
+      "deathgoddess:goddess/beam_hum"
+    ]
+  },
+  "entity.goddess_of_death.last_light": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.last_light",
+    "sounds": [
+      "deathgoddess:goddess/last_light"
+    ]
+  },
+  "music.goddess_of_death.epilogue": {
+    "sounds": [
+      {
+        "name": "deathgoddess:music/epilogue",
+        "stream": true
+      }
+    ]
   }
 }

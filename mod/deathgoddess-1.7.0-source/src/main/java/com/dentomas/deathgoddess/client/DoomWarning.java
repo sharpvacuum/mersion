@@ -79,7 +79,8 @@ public final class DoomWarning {
 
     private static void announce(Minecraft minecraft, GoddessAction action) {
         boolean great = switch (action) {
-            case GRASP_OF_THE_DEAD, FALLING_SKY, MIDNIGHT, UNBLINKING, LAST_BREATH, ETERNITY, THOUSAND_DEATHS -> true;
+            case GRASP_OF_THE_DEAD, FALLING_SKY, MIDNIGHT, UNBLINKING, LAST_BREATH, ETERNITY, THOUSAND_DEATHS,
+                    STRIKE_OF_LIFE_AND_DEATH, PUNISHMENT_OF_THE_FIVE, GAZE_OF_THE_BEYOND -> true;
             default -> false;
         };
         if (!great) {

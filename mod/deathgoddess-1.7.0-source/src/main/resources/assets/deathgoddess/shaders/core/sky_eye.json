@@ -1,0 +1,26 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "deathgoddess:sky_eye",
+  "fragment": "deathgoddess:sky_eye",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Storm", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Open", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Lid", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Look", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "Dilate", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Glow", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Weep", "type": "float", "count": 1, "values": [ 0.0 ] }
+  ]
+}

@@ -43,11 +43,12 @@ public final class GoddessBossBar {
     private static final int FRAME = 0xB9AD98;
     private static final int PLATE = 0x0D0407;
 
-    /** Colours of the fill, top and bottom, of the edge it wears, and of her name, for phases 1 to 5. */
-    private static final int[] FILL_TOP = {0xB5182B, 0xD91E33, 0x9B1450, 0x1A0B26, 0xF2EADB};
-    private static final int[] FILL_BOTTOM = {0x5E0A16, 0x7A0E1C, 0x3D0A2A, 0x050208, 0xA89C88};
-    private static final int[] EDGE = {0xFF5060, 0xFF6A70, 0xE04090, 0xC0101E, 0xFFFFFF};
-    private static final int[] NAME = {BONE, 0xF0C8C0, 0xE890B8, 0xFFFFFF, 0xFFF4E4};
+    /** Colours of the fill, top and bottom, of the edge it wears, and of her name, for phases 1 to 6. */
+    private static final int[] FILL_TOP = {0xB5182B, 0xD91E33, 0x9B1450, 0x1A0B26, 0x3A0A18, 0xF2EADB};
+    private static final int[] FILL_BOTTOM = {0x5E0A16, 0x7A0E1C, 0x3D0A2A, 0x050208, 0x0C0206, 0xA89C88};
+    private static final int[] EDGE = {0xFF5060, 0xFF6A70, 0xE04090, 0xC0101E, 0xFFB060, 0xFFFFFF};
+    private static final int[] NAME = {BONE, 0xF0C8C0, 0xE890B8, 0xFFFFFF, 0xFFD8B0, 0xFFF4E4};
+    private static final int PHASES = 6;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 
@@ -107,7 +108,8 @@ public final class GoddessBossBar {
         return switch (colour) {
             case PURPLE -> 3;
             case WHITE -> 4;
-            case YELLOW -> 5;
+            case BLUE -> 5;
+            case YELLOW -> 6;
             default -> 1;
         };
     }
@@ -155,7 +157,7 @@ public final class GoddessBossBar {
                              boolean dead) {
         Font font = Minecraft.getInstance().font;
         float time = Util.getMillis() / 1000.0F;
-        int index = Mth.clamp(phase, 1, 5) - 1;
+        int index = Mth.clamp(phase, 1, PHASES) - 1;
         int left = (screenWidth - WIDTH) / 2;
         int top = y + 3;
         int right = left + WIDTH;
@@ -175,7 +177,7 @@ public final class GoddessBossBar {
         // The plate and its frame.
         GuiComponent.fill(pose, left - 3, top - 2, right + 3, bottom + 2, 0xE6000000 | PLATE);
         int frame = rgb(FRAME, 0xFFFFFF, state.flash * 0.8F);
-        if (phase == 5) {
+        if (phase >= 5) {
             frame = rgb(frame, 0xC0101E, 0.35F + 0.35F * beat);
         }
         GuiComponent.fill(pose, left - 3, top - 2, right + 3, top - 1, 0xFF000000 | frame);
@@ -198,12 +200,14 @@ public final class GoddessBossBar {
             int from = Math.max(left, sheen);
             int until = Math.min(left + full, sheen + 14);
             if (until > from) {
-                GuiComponent.fill(pose, from, top + 1, until, bottom - 1, phase == 4 ? 0x30C0101E : 0x30FFFFFF);
+                GuiComponent.fill(pose, from, top + 1, until, bottom - 1, phase == 4 || phase == 5 ? 0x30C0101E : 0x30FFFFFF);
             }
             GuiComponent.fill(pose, left + full - 1, top, left + full, bottom, 0xFF000000 | EDGE[index]);
             if (phase == 4) {
                 eyesInTheDark(pose, left, top, full, time);
             } else if (phase == 5) {
+                tornSky(pose, left, top, full, time);
+            } else if (phase == 6) {
                 cracks(pose, left, top, full, time);
             }
         }
@@ -219,9 +223,9 @@ public final class GoddessBossBar {
         eye(pose, left - 9, top + HEIGHT / 2, phase, lids, beat, state.flash);
         eye(pose, right + 9, top + HEIGHT / 2, phase, dead ? 0.0F : blink(time, 3), beat, state.flash);
 
-        // Five marks under it: one for every phase reached.
-        int marks = left + WIDTH / 2 - 26;
-        for (int i = 0; i < 5; i++) {
+        // Six marks under it: one for every phase reached.
+        int marks = left + WIDTH / 2 - 32;
+        for (int i = 0; i < PHASES; i++) {
             boolean reached = i < phase;
             boolean current = i == phase - 1;
             int colour = !reached ? 0x2A1A1E : current ? rgb(EDGE[index], 0xFFFFFF, 0.5F * beat + state.change) : 0x8A1020;
@@ -238,7 +242,7 @@ public final class GoddessBossBar {
             // Something behind the letters that does not quite keep still.
             font.draw(pose, name, nameX + Mth.sin(time * 2.3F) * 1.2F, nameY + Mth.cos(time * 1.7F) * 0.8F, 0x70C0101E);
         }
-        font.drawShadow(pose, name, nameX, nameY, 0xFF000000 | rgb(NAME[index], 0xC0101E, phase == 5 ? 0.5F * beat : 0.0F));
+        font.drawShadow(pose, name, nameX, nameY, 0xFF000000 | rgb(NAME[index], 0xC0101E, phase >= 5 ? 0.5F * beat : 0.0F));
     }
 
     /** Fourth phase: small eyes that open here and there in the dark of the bar, look, and shut. */
@@ -264,7 +268,34 @@ public final class GoddessBossBar {
         }
     }
 
-    /** Fifth phase: the bone is cracked through, and the cracks are lit from inside. */
+    /**
+     * Fifth phase: the dark of the bar is torn along its length, light comes through the tear, and in the
+     * middle of it, where the tear is widest, something looks back and forth.
+     */
+    private static void tornSky(PoseStack pose, int left, int top, int full, float time) {
+        int mid = top + HEIGHT / 2;
+        int light = 0xFF000000 | rgb(0xC0101E, 0xFFB060, 0.5F + 0.5F * Mth.sin(time * 4.0F));
+        for (int x = left + 2; x < left + full - 2; x++) {
+            int at = x - left;
+            // Ragged: the seam wanders a pixel either way, and gapes towards the middle of the bar.
+            int wander = Math.round(hash(at / 3, 61) * 2.0F - 1.0F);
+            float gape = 1.0F - Math.abs(at - WIDTH / 2.0F) / (WIDTH / 2.0F);
+            int half = gape > 0.86F ? 2 : gape > 0.5F ? 1 : 0;
+            GuiComponent.fill(pose, x, mid + wander - half, x + 1, mid + wander + half + 1, half > 0 ? 0xFF120208 : light);
+            if (half > 0) {
+                GuiComponent.fill(pose, x, mid + wander - half - 1, x + 1, mid + wander - half, light);
+                GuiComponent.fill(pose, x, mid + wander + half + 1, x + 1, mid + wander + half + 2, light);
+            }
+        }
+        int eye = left + WIDTH / 2 + Math.round(Mth.sin(time * 0.9F) * 5.0F);
+        if (eye + 2 < left + full - 2 && (time % 6.0F) > 0.2F) {
+            GuiComponent.fill(pose, eye - 2, mid - 1, eye + 3, mid + 2, 0xFFE8DCC6);
+            GuiComponent.fill(pose, eye - 1, mid - 1, eye + 2, mid + 2, 0xFFD0401E);
+            GuiComponent.fill(pose, eye, mid - 1, eye + 1, mid + 2, 0xFF000000);
+        }
+    }
+
+    /** Sixth phase: the bone is cracked through, and the cracks are lit from inside. */
     private static void cracks(PoseStack pose, int left, int top, int full, float time) {
         int glow = 0xFF000000 | rgb(0x7A0E1C, 0xFF3040, 0.5F + 0.5F * Mth.sin(time * 6.0F));
         for (int i = 0; i < 12; i++) {

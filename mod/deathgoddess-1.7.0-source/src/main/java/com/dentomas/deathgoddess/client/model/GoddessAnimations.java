@@ -1,6 +1,9 @@
 package com.dentomas.deathgoddess.client.model;
 
 import com.dentomas.deathgoddess.entity.GoddessAction;
+import com.dentomas.deathgoddess.entity.GoddessOfDeath;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -547,6 +550,295 @@ public final class GoddessAnimations {
                 .scale("halo", 0, 1, 1, 1, 1.6F, 1.6F, 1.6F, 1, 5.9F, 1.3F, 1.3F, 1, 10.0F, 1.8F, 1.8F, 1, 10.3F, 0.7F, 0.7F, 1,
                         12.4F, 1.5F, 1.5F, 1, 14, 1, 1, 1)
                 .build());
+    }
+
+    // ------------------------------------------------------------------ the fifth phase and her last end
+
+    /** Keyframes that are easier to count out than to write down: {@code time, x, y, z} again and again. */
+    private static final class Keys {
+        private final List<Float> values = new ArrayList<>();
+        private float last = -1.0F;
+
+        Keys at(float time, float x, float y, float z) {
+            // Never out of order, whatever the arithmetic that placed them did.
+            time = Math.max(time, this.last + 0.02F);
+            this.last = time;
+            this.values.add(time);
+            this.values.add(x);
+            this.values.add(y);
+            this.values.add(z);
+            return this;
+        }
+
+        /** Back to the rest pose; only for the absolute poses of the arms. */
+        Keys rest(float time) {
+            return this.at(time, R, 0.0F, 0.0F);
+        }
+
+        float[] done() {
+            float[] out = new float[this.values.size()];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = this.values.get(i);
+            }
+            return out;
+        }
+    }
+
+    private static Anim arm(Anim anim, boolean left, String part, Keys keys) {
+        return left ? anim.left(part, keys.done()) : anim.right(part, keys.done());
+    }
+
+    /** Her end in the last phase, in place of {@link #DEATH}; as long as {@code GoddessOfDeath.LAST_LIGHT_TICKS}. */
+    public static final AnimationDefinition LAST_LIGHT;
+
+    static {
+        // The sundering. One hand goes up and the sky gives at 3 s; she watches what looks through it.
+        // At 5.6 s the other hand forbids, and the totems burn. At 8.5 s the raised hand snaps its
+        // fingers. The stage is let go at 12.5 s.
+        float tear = GoddessOfDeath.SUNDER_TEAR / 20.0F;
+        float deny = GoddessOfDeath.SUNDER_TOTEMS / 20.0F;
+        float snap = GoddessOfDeath.SUNDER_SNAP / 20.0F;
+        ACTIONS.put(GoddessAction.SUNDERING, new Anim(GoddessAction.SUNDERING)
+                .rot("torso", 0, 0, 0, 0, 1.2F, 8, 0, 0, tear - 0.2F, -14, 0, -4, tear, 16, 0, 5, tear + 0.5F, -12, 0, 0,
+                        deny, -6, 0, 0, snap - 0.5F, -2, 0, 3, snap, 4, 0, 3, 12.3F, -4, 0, 0, 12.5F, -20, 0, 0, 14, 0, 0, 0)
+                .rot("head", 0, 0, 0, 0, 1.2F, 12, 0, 0, tear - 0.2F, -38, 0, -8, tear, 10, 0, 6, tear + 0.6F, -44, 0, 0,
+                        deny - 0.4F, -40, 0, 0, deny, 4, 0, 0, snap - 0.9F, 6, 0, 0, snap - 0.2F, 0, 0, 12, snap + 0.4F, 0, 0, 12,
+                        12.3F, 10, 0, 0, 12.5F, -30, 0, 0, 14, 0, 0, 0)
+                // The right upper arm: up along the seam, down through it, then raised beside her face for the snap.
+                .right("arm_top", 0, R, 0, 0, 1.4F, -8, 0, 150, tear - 0.25F, -4, 0, 178, tear, -46, 0, 118, tear + 0.6F, -30, 0, 130,
+                        deny, -14, 0, 146, snap - 1.1F, -40, 0, 142, snap - 0.15F, -52, 0, 150, snap, -56, 0, 146, snap + 0.5F, -50, 0, 150,
+                        12.3F, -30, 0, 120, 12.5F, 8, 0, 160, 14, R, 0, 0)
+                .right("forearm_top", 0, R, 0, 0, 1.4F, -10, 0, 20, tear - 0.25F, 0, 0, 4, tear, -30, 0, 30, deny, -14, 0, 18,
+                        snap - 1.1F, -50, 0, 40, snap - 0.15F, -64, 0, 46, snap, -50, 0, 36, snap + 0.5F, -58, 0, 42, 12.3F, -30, 0, 30,
+                        12.5F, 0, 0, 5, 14, R, 0, 0)
+                .right("hand_top", 0, R, 0, 0, snap - 1.1F, -20, 0, 10, snap - 0.15F, -44, 30, 20, snap, 26, -20, -10,
+                        snap + 0.5F, 10, 0, 0, 12.3F, R, 0, 0, 14, R, 0, 0)
+                // The left upper arm: open while the sky opens, then thrust out, palm first, at whoever would not die.
+                .left("arm_top", 0, R, 0, 0, 1.4F, -20, 0, 100, tear, 6, 0, 148, deny - 0.5F, 4, 0, 150, deny, -78, 0, 84,
+                        deny + 1.6F, -74, 0, 86, snap - 0.5F, -20, 0, 104, 12.3F, -30, 0, 96, 12.5F, 8, 0, 160, 14, R, 0, 0)
+                .left("forearm_top", 0, R, 0, 0, 1.4F, -24, 0, 24, tear, 0, 0, 6, deny - 0.5F, -6, 0, 10, deny, -6, 0, 4,
+                        deny + 1.6F, -8, 0, 6, snap - 0.5F, -26, 0, 26, 12.3F, -30, 0, 24, 12.5F, 0, 0, 5, 14, R, 0, 0)
+                .both("arm_mid", 0, R, 0, 0, 1.4F, -40, 0, 40, tear, 10, 0, 104, deny, 4, 0, 96, snap, -30, 0, 60, 12.3F, -50, 0, 30,
+                        12.5F, 10, 0, 100, 14, R, 0, 0)
+                .both("forearm_mid", 0, R, 0, 0, 1.4F, -50, 0, -10, tear, 0, 0, 8, snap, -40, 0, -10, 12.3F, -56, 0, -14, 12.5F, 0, 0, 8,
+                        14, R, 0, 0)
+                .both("arm_low", 0, R, 0, 0, 1.4F, -30, 0, 16, tear, 6, 0, 60, deny, 2, 0, 50, snap, -20, 0, 26, 12.3F, -40, 0, 14,
+                        12.5F, 6, 0, 62, 14, R, 0, 0)
+                .both("forearm_low", 0, R, 0, 0, 1.4F, -40, 0, -20, tear, -5, 0, 5, snap, -36, 0, -24, 12.3F, -46, 0, -20,
+                        12.5F, -5, 0, 5, 14, R, 0, 0)
+                .scale("halo", 0, 1, 1, 1, tear - 0.2F, 0.7F, 0.7F, 1, tear, 2.0F, 2.0F, 1, deny, 1.4F, 1.4F, 1, snap - 0.1F, 1.3F, 1.3F, 1,
+                        snap, 2.1F, 2.1F, 1, snap + 0.8F, 1.3F, 1.3F, 1, 12.3F, 0.7F, 0.7F, 1, 12.5F, 2.0F, 2.0F, 1, 14, 1, 1, 1)
+                .build());
+
+        // The Strike of Life and Death. She gathers herself, throws both sets of arms up to call the
+        // hands down, and then conducts: the left arms beat the even blows, the right arms the odd
+        // ones, each coming down exactly as its palm does; at the end both come down together.
+        float first = GoddessOfDeath.STRIKE_FIRST / 20.0F;
+        float beat = GoddessOfDeath.STRIKE_BEAT / 20.0F;
+        float both = GoddessOfDeath.STRIKE_FINALE / 20.0F;
+        Anim strike = new Anim(GoddessAction.STRIKE_OF_LIFE_AND_DEATH);
+        Keys sway = new Keys().at(0, 0, 0, 0).at(1.1F, 26, 0, 0).at(2.2F, -16, 0, 0).at(3.6F, -12, 0, 0);
+        Keys nod = new Keys().at(0, 0, 0, 0).at(1.1F, 30, 0, 0).at(2.2F, -34, 0, 0).at(3.6F, -30, 0, 0);
+        Keys ring = new Keys().at(0, 1, 1, 1).at(2.2F, 1.8F, 1.8F, 1).at(3.6F, 1.4F, 1.4F, 1);
+        for (int count = 0; count < GoddessOfDeath.STRIKE_COUNT; count++) {
+            float t = first + count * beat;
+            float side = count % 2 == 0 ? 1.0F : -1.0F;
+            // She leans into each blow and looks where it falls.
+            sway.at(t - 0.3F, -4, 0, -side * 3).at(t, 12, side * 6, side * 9);
+            nod.at(t - 0.3F, -12, 0, 0).at(t, 18, side * 20, side * 6);
+            ring.at(t - 0.08F, 1.25F, 1.25F, 1).at(t, 1.7F, 1.7F, 1);
+        }
+        sway.at(both - 1.4F, -6, 0, 0).at(both - 0.5F, -24, 0, 0).at(both, 34, 0, 0).at(both + 0.8F, 28, 0, 0).at(17, 0, 0, 0);
+        nod.at(both - 1.4F, -10, 0, 0).at(both - 0.5F, -40, 0, 0).at(both, 30, 0, 0).at(both + 0.8F, 20, 0, 0).at(17, 0, 0, 0);
+        ring.at(both - 0.5F, 0.8F, 0.8F, 1).at(both, 2.4F, 2.4F, 1).at(both + 0.8F, 1.6F, 1.6F, 1).at(17, 1, 1, 1);
+        strike.rot("torso", sway.done()).rot("head", nod.done()).scale("halo", ring.done());
+        for (int side = 0; side < 2; side++) {
+            boolean left = side == 0;
+            for (int pair = 0; pair < PAIRS.length; pair++) {
+                // Each pair a breath behind the one above it, and lower: the arms come down like a fan closing.
+                float late = pair * 0.045F;
+                float high = 170 - pair * 32;
+                float low = 66 - pair * 15;
+                Keys upper = new Keys().rest(0).at(1.1F, -62, 0, -24).at(2.2F + late, -6, 0, high).at(3.6F, -8, 0, high - 4);
+                Keys lower = new Keys().rest(0).at(1.1F, -58, 0, -16).at(2.2F + late, 0, 0, 6).at(3.6F, -6, 0, 8);
+                for (int count = side; count < GoddessOfDeath.STRIKE_COUNT; count += 2) {
+                    float t = first + count * beat;
+                    upper.at(t - 0.6F + late, 4, 0, high + 4).at(t - 0.03F + late * 0.4F, -60, 0, low).at(t + 0.17F, -56, 0, low + 5);
+                    lower.at(t - 0.6F + late, -34, 0, 30).at(t - 0.03F + late * 0.4F, -4, 0, 4).at(t + 0.17F, -8, 0, 6);
+                }
+                upper.at(both - 1.4F, -6, 0, high).at(both - 0.5F + late, 14, 0, high + 6).at(both, -68, 0, low - 6)
+                        .at(both + 0.8F, -62, 0, low).rest(17);
+                lower.at(both - 1.4F, -10, 0, 10).at(both - 0.5F + late, -36, 0, 34).at(both, -2, 0, 4).at(both + 0.8F, -6, 0, 6).rest(17);
+                arm(strike, left, "arm_" + PAIRS[pair], upper);
+                arm(strike, left, "forearm_" + PAIRS[pair], lower);
+            }
+        }
+        ACTIONS.put(GoddessAction.STRIKE_OF_LIFE_AND_DEATH, strike.build());
+
+        // The Punishment of the Five, most of it played by the giant: she looms over the field with
+        // one arm gone up into the rift, brings the other five down one after another and then all
+        // at once, and takes what the sixth has torn loose in both upper hands to let it fall.
+        float blow = GoddessOfDeath.FIVE_FIRST_BLOW / 20.0F;
+        float every = GoddessOfDeath.FIVE_BLOW_EVERY / 20.0F;
+        float rake = GoddessOfDeath.FIVE_RAKE / 20.0F;
+        float torn = GoddessOfDeath.SHARD_TORN / 20.0F;
+        float held = GoddessOfDeath.SHARD_HELD / 20.0F;
+        float thrown = GoddessOfDeath.SHARD_THROWN / 20.0F;
+        float lands = GoddessOfDeath.SHARD_LANDS / 20.0F;
+        Anim five = new Anim(GoddessAction.PUNISHMENT_OF_THE_FIVE);
+        Keys loom = new Keys().at(0, 0, 0, 0).at(1.2F, 20, 0, 0).at(2.6F, -10, 0, 0).at(4.4F, 16, 0, 0);
+        Keys stare = new Keys().at(0, 0, 0, 0).at(1.2F, 24, 0, 0).at(2.6F, -30, 0, 0).at(4.4F, 22, 0, 0);
+        // Which arm answers for each of the five: pair and side, in the order the server lays the blows.
+        int[] pairOf = {2, 2, 1, 1, 0};
+        boolean[] leftOf = {true, false, true, false, false};
+        for (int i = 0; i < 5; i++) {
+            float t = blow + i * every;
+            float lean = leftOf[i] ? 8.0F : -8.0F;
+            loom.at(t - 0.4F, 10, 0, 0).at(t, 26, lean * 0.6F, lean);
+            stare.at(t - 0.4F, 14, 0, 0).at(t, 30, lean * 2.0F, 0);
+        }
+        loom.at(rake - 0.8F, -4, 0, 0).at(rake, 34, 0, 0).at(torn, 6, 0, 0).at(held, -4, 0, 0).at(thrown - 0.6F, -16, 0, 0)
+                .at(thrown, 36, 0, 0).at(lands, 30, 0, 0).at(19.2F, 12, 0, 0).at(21, 0, 0, 0);
+        stare.at(rake - 0.8F, -8, 0, 0).at(rake, 30, 0, 0).at(torn, -44, 0, 10).at(held, -40, 0, 0).at(thrown - 0.6F, -30, 0, 0)
+                .at(thrown, 28, 0, 0).at(lands, 24, 0, 0).at(19.2F, 10, 0, 0).at(21, 0, 0, 0);
+        five.rot("torso", loom.done()).rot("head", stare.done())
+                .scale("halo", 0, 1, 1, 1, 2.6F, 1.5F, 1.5F, 1, rake, 1.8F, 1.8F, 1, held, 1.4F, 1.4F, 1, thrown, 2.2F, 2.2F, 1,
+                        lands, 1.5F, 1.5F, 1, 21, 1, 1, 1);
+        for (int side = 0; side < 2; side++) {
+            boolean left = side == 0;
+            for (int pair = 0; pair < PAIRS.length; pair++) {
+                // Spread over the field like the legs of a spider: the higher the pair, the higher it is held.
+                float open = 152 - pair * 38;
+                float fold = -10 - pair * 10;
+                Keys upper = new Keys().rest(0).at(1.2F, -58, 0, -20).at(2.6F, 10, 0, open + 10).at(4.4F, fold, 0, open);
+                Keys lower = new Keys().rest(0).at(1.2F, -56, 0, -14).at(2.6F, 0, 0, 6).at(4.4F, -18, 0, 16);
+                if (left && pair == 0) {
+                    // The sixth: up into the rift from the start, and it does not come down until it has hold of something.
+                    upper.at(5.4F, -6, 0, 177).at(torn - 0.5F, -4, 0, 178).at(torn, -8, 0, 172).at(torn + 0.5F, -26, 0, 160);
+                    lower.at(5.4F, 0, 0, 4).at(torn - 0.5F, 0, 0, 4).at(torn, -10, 0, 14).at(torn + 0.5F, -24, 0, 26);
+                } else {
+                    for (int i = 0; i < 5; i++) {
+                        if (pairOf[i] != pair || leftOf[i] != left) {
+                            continue;
+                        }
+                        float t = blow + i * every;
+                        upper.at(t - 1.0F, fold, 0, open).at(t - 0.42F, 16, 0, 160).at(t, -80, 0, 38).at(t + 0.45F, -76, 0, 41)
+                                .at(t + 1.2F, fold, 0, open);
+                        lower.at(t - 1.0F, -18, 0, 16).at(t - 0.42F, -30, 0, 30).at(t, -4, 0, 4).at(t + 0.45F, -6, 0, 5)
+                                .at(t + 1.2F, -18, 0, 16);
+                    }
+                    upper.at(rake - 1.5F, fold, 0, open).at(rake - 0.5F, 18, 0, 164).at(rake, -82, 0, 36 + pair * 3)
+                            .at(rake + 0.5F, -78, 0, 40 + pair * 3);
+                    lower.at(rake - 1.5F, -18, 0, 16).at(rake - 0.5F, -32, 0, 30).at(rake, -4, 0, 4).at(rake + 0.5F, -6, 0, 5);
+                }
+                if (pair == 0) {
+                    // Both upper hands under the piece of sky; back with it, and over.
+                    upper.at(held - 0.3F, -16, 0, 170).at(held, -14, 0, 173).at(thrown - 0.6F, 12, 0, 177).at(thrown, -84, 0, 74)
+                            .at(lands, -78, 0, 70).at(19.2F, fold, 0, open).rest(21);
+                    lower.at(held - 0.3F, -16, 0, 14).at(held, -12, 0, 10).at(thrown - 0.6F, -20, 0, 16).at(thrown, -2, 0, 4)
+                            .at(lands, -6, 0, 6).at(19.2F, -18, 0, 16).rest(21);
+                } else {
+                    // The other four braced wide on the ground while she lifts.
+                    upper.at(torn, fold - 30, 0, open - 36).at(thrown - 0.6F, fold - 24, 0, open - 30).at(thrown, fold - 44, 0, open - 44)
+                            .at(lands, fold - 40, 0, open - 40).at(19.2F, fold, 0, open).rest(21);
+                    lower.at(torn, -10, 0, 10).at(thrown, -6, 0, 8).at(lands, -8, 0, 8).at(19.2F, -18, 0, 16).rest(21);
+                }
+                arm(five, left, "arm_" + PAIRS[pair], upper);
+                arm(five, left, "forearm_" + PAIRS[pair], lower);
+            }
+        }
+        ACTIONS.put(GoddessAction.PUNISHMENT_OF_THE_FIVE, five.build());
+
+        // The Gaze of the Beyond. Hung under the rift with her upper arms lifted to the eye and the
+        // others held out like a supplicant's; a hand comes down to show it where to look at 1.5,
+        // 4.3 and 7.1 s. At 13.4 s it weeps, and she bows her head until the tear has landed.
+        float weeps = 13.4F;
+        Anim gaze = new Anim(GoddessAction.GAZE_OF_THE_BEYOND)
+                .rot("torso", 0, 0, 0, 0, 1.0F, 14, 0, 0, 2.2F, -16, 0, 0, 12.6F, -14, 0, 0, weeps, 22, 0, 0, 15.6F, 26, 0, 0,
+                        17.2F, -6, 0, 0, 19, 0, 0, 0)
+                .rot("head", 0, 0, 0, 0, 1.0F, 18, 0, 0, 2.2F, -44, 0, 0, 5.0F, -40, 0, 6, 9.0F, -44, 0, -6, 12.6F, -42, 0, 0,
+                        weeps, 34, 0, 0, 15.6F, 40, 0, 0, 17.2F, -8, 0, 0, 19, 0, 0, 0)
+                .both("arm_mid", 0, R, 0, 0, 1.0F, -50, 0, 20, 2.2F, 6, 0, 98, 12.6F, 2, 0, 94, weeps, -44, 0, 30, 15.6F, -50, 0, 24,
+                        17.2F, 6, 0, 96, 19, R, 0, 0)
+                .both("forearm_mid", 0, R, 0, 0, 1.0F, -50, 0, -10, 2.2F, -30, 0, 30, 12.6F, -34, 0, 32, weeps, -60, 0, -16,
+                        17.2F, 0, 0, 8, 19, R, 0, 0)
+                .both("arm_low", 0, R, 0, 0, 1.0F, -40, 0, 10, 2.2F, -46, 0, 46, 12.6F, -50, 0, 44, weeps, -30, 0, 14, 15.6F, -34, 0, 12,
+                        17.2F, 4, 0, 60, 19, R, 0, 0)
+                .both("forearm_low", 0, R, 0, 0, 1.0F, -40, 0, -20, 2.2F, -50, 0, 20, 12.6F, -54, 0, 22, weeps, -44, 0, -24,
+                        17.2F, -5, 0, 5, 19, R, 0, 0);
+        Keys glare = new Keys().at(0, 1, 1, 1).at(2.2F, 1.7F, 1.7F, 1);
+        for (int i = 0; i < 4; i++) {
+            float t = 5.2F + i * 2.2F;
+            glare.at(t - 0.2F, 1.6F, 1.6F, 1).at(t, 0.6F, 0.6F, 1).at(t + 0.25F, 2.0F, 2.0F, 1);
+        }
+        gaze.scale("halo", glare.at(weeps, 1.0F, 1.0F, 1).at(15.6F, 0.7F, 0.7F, 1).at(17.2F, 1.5F, 1.5F, 1).at(19, 1, 1, 1).done());
+        for (int side = 0; side < 2; side++) {
+            boolean left = side == 0;
+            Keys upper = new Keys().rest(0).at(0.6F, -56, 0, -20).at(1.2F, -12, 0, 168);
+            Keys lower = new Keys().rest(0).at(0.6F, -54, 0, -12).at(1.2F, -8, 0, 12);
+            // Right, left, right: where each gaze is to fall.
+            for (int i = left ? 1 : 0; i < 3; i += 2) {
+                float t = 1.5F + i * 2.8F;
+                float from = Math.max(t - 0.7F, 1.3F);
+                upper.at(from, -12, 0, 168).at(t + 0.1F, -74, 0, 78).at(t + 1.0F, -70, 0, 82).at(t + 1.9F, -12, 0, 166);
+                lower.at(from, -8, 0, 12).at(t + 0.1F, -2, 0, 4).at(t + 1.0F, -4, 0, 5).at(t + 1.9F, -8, 0, 12);
+            }
+            upper.at(12.6F, -10, 0, 170).at(weeps, -66, 0, -22).at(15.6F, -70, 0, -24).at(17.2F, 8, 0, 158).rest(19);
+            lower.at(12.6F, -8, 0, 12).at(weeps, -62, 0, -18).at(15.6F, -64, 0, -20).at(17.2F, 0, 0, 5).rest(19);
+            arm(gaze, left, "arm_top", upper);
+            arm(gaze, left, "forearm_top", lower);
+        }
+        ACTIONS.put(GoddessAction.GAZE_OF_THE_BEYOND, gaze.build());
+
+        // Her end. The blow throws her back; she folds over it and holds what is left of her face.
+        // Then the threads haul her up for the last time and let go of her one arm after another,
+        // all but the one she holds up to what is watching. Nothing takes it. She opens all six
+        // to the sky, and from 10 s on (see GoddessRenderer) the light takes her from the feet.
+        Anim last = new Anim(GoddessOfDeath.LAST_LIGHT_TICKS / 20.0F)
+                .pos("all", 0, 0, 0, 0, 0.25F, 0, -3, -4, 1.2F, 0, -2, -2, 2.0F, 0, -8, 0, 4.2F, 0, -9, 0, 5.6F, 0, 12, 0,
+                        8.0F, 0, 28, 0, 10.0F, 0, 34, 0, 13.0F, 0, 44, 0, 16.5F, 0, 54, 0)
+                .rot("all", 0, 0, 0, 0, 8.0F, 0, 0, 0, 11.0F, 0, 40, 0, 16.5F, 0, 150, 0)
+                .rot("torso", 0, 0, 0, 0, 0.25F, -30, 0, 6, 1.2F, 6, 0, -4, 2.0F, 38, 0, 0, 4.2F, 34, 0, 0, 5.6F, -6, 0, 0,
+                        8.0F, -10, 0, 0, 9.6F, 4, 0, 0, 11.0F, -16, 0, 0, 16.5F, -20, 0, 0)
+                .snap("chest", 2.0F, 0, 0, 0, 2.2F, 0, 0, 4, 2.4F, 0, 0, -4, 2.6F, 0, 0, 5, 2.8F, 0, 0, -5, 3.0F, 0, 0, 4,
+                        3.2F, 0, 0, -6, 3.4F, 0, 0, 6, 3.6F, 0, 0, -4, 3.8F, 0, 0, 3, 4.0F, 0, 0, -2, 4.2F, 0, 0, 0, 16.5F, 0, 0, 0)
+                .rot("head", 0, 0, 0, 0, 0.25F, -50, 0, 10, 1.2F, -20, 0, -6, 2.0F, 36, 0, 0, 4.2F, 40, 0, 4, 5.6F, 20, 0, 0,
+                        6.6F, -36, 0, 0, 9.3F, -44, 0, 0, 9.9F, 30, 0, 0, 11.2F, -30, 0, 0, 16.5F, -46, 0, 0)
+                .scale("halo", 0, 1, 1, 1, 0.25F, 2.2F, 2.2F, 1, 1.2F, 0.8F, 0.8F, 1, 4.2F, 0.9F, 0.9F, 1, 8.0F, 1.2F, 1.2F, 1,
+                        11.0F, 1.6F, 1.6F, 1, 14.0F, 2.4F, 2.4F, 1, 15.4F, 3.2F, 3.2F, 1, 16.2F, 0.05F, 0.05F, 1, 16.5F, 0.05F, 0.05F, 1);
+        // When each arm is let go, by pair and side; the left upper arm is the one that is not.
+        float[][] dropped = {{6.4F, 5.2F, 4.6F}, {0.0F, 5.6F, 6.0F}};
+        for (int side = 0; side < 2; side++) {
+            boolean left = side == 1;
+            for (int pair = 0; pair < PAIRS.length; pair++) {
+                float wide = 160 - pair * 48;
+                Keys upper = new Keys().rest(0).at(0.25F, 12, 0, wide).at(1.2F, -10, 0, wide - 30);
+                Keys lower = new Keys().rest(0).at(0.25F, 0, 0, 5).at(1.2F, -20, 0, 20);
+                // Folded in over the wound: the upper hands to the face, the others to the chest.
+                if (pair == 0) {
+                    upper.at(2.0F, -72, 0, -18).at(4.2F, -70, 0, -20);
+                    lower.at(2.0F, -64, 0, -22).at(4.2F, -66, 0, -22);
+                } else {
+                    upper.at(2.0F, -56 + pair * 10, 0, -24 + pair * 6).at(4.2F, -54 + pair * 10, 0, -24 + pair * 6);
+                    lower.at(2.0F, -58, 0, -14).at(4.2F, -60, 0, -14);
+                }
+                float drop = dropped[side][pair];
+                if (drop > 0.0F) {
+                    upper.at(drop - 0.3F, -30, 0, 30 + pair * 4).at(drop, 12, 0, 10).at(drop + 0.3F, 6, 0, 16).at(9.6F, 8, 0, 12);
+                    lower.at(drop - 0.3F, -40, 0, -10).at(drop, -6, 0, -8).at(9.6F, -8, 0, -8);
+                } else {
+                    // Held up to the eye, and then that one is let fall too.
+                    upper.at(5.6F, -30, 0, 120).at(6.6F, -8, 0, 176).at(9.2F, -6, 0, 178).at(9.6F, 10, 0, 14);
+                    lower.at(5.6F, -30, 0, 30).at(6.6F, 0, 0, 4).at(9.2F, -2, 0, 6).at(9.6F, -6, 0, -8);
+                }
+                // And all of them opened, slowly, to what is above.
+                upper.at(11.6F + pair * 0.25F, 6, 0, 150 - pair * 40).at(14.0F, 10, 0, 160 - pair * 40).at(16.5F, 14, 0, 166 - pair * 40);
+                lower.at(11.6F + pair * 0.25F, -4, 0, 8).at(16.5F, 0, 0, 4);
+                arm(last, left, "arm_" + PAIRS[pair], upper);
+                arm(last, left, "forearm_" + PAIRS[pair], lower);
+            }
+        }
+        LAST_LIGHT = last.build();
     }
 
     @Nullable

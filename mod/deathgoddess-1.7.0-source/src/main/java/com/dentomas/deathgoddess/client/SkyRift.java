@@ -95,10 +95,15 @@ public final class SkyRift {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || sky == null || (storm <= 0.0F && lastStorm <= 0.0F)) {
             return;
         }
+        if (SkyEye.covers()) {
+            // From the fifth phase on the sky is torn already: the stones come out of that wound, not out of a second one.
+            return;
+        }
         float partialTick = event.getPartialTick();
         Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
-        pose.pushPose();
+        // At this stage the game has already put the camera's turn into the model-view matrix the shader is
+        // given; the stack the event carries holds the same turn again, so the sheet gets one of its own.
+        PoseStack pose = new PoseStack();
         pose.translate(center.x - camera.x, center.y + GoddessOfDeath.SKY_CEILING - camera.y, center.z - camera.z);
         Matrix4f matrix = pose.last().pose();
 
@@ -122,13 +127,12 @@ public final class SkyRift {
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
-        pose.popPose();
     }
 
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         float amount = Mth.lerp((float) event.getPartialTick(), lastStorm, storm) * 0.7F;
-        if (amount <= 0.0F) {
+        if (amount <= 0.0F || SkyEye.covers()) {
             return;
         }
         float glow = Mth.lerp((float) event.getPartialTick(), lastOpen, open);

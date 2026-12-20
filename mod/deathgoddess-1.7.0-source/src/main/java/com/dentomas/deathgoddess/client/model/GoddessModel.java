@@ -162,7 +162,8 @@ private final List<ModelPart> crownBlades = new ArrayList<>();
                 this.animate(entity.actionAnims[each.ordinal()], definition, age, entity.animationSpeed(each));
             }
         }
-        this.animate(entity.deathAnim, GoddessAnimations.DEATH, age);
+        // In the last phase she does not fall: see GoddessAnimations.LAST_LIGHT.
+        this.animate(entity.deathAnim, entity.isEternal() ? GoddessAnimations.LAST_LIGHT : GoddessAnimations.DEATH, age);
 
         this.head.yRot += headYaw * DEG * life;
         this.head.xRot += headPitch * DEG * 0.7F * life;
@@ -267,7 +268,7 @@ private final List<ModelPart> crownBlades = new ArrayList<>();
     /** How far through her collapse she is, from 0 to 1; in the fifth phase that begins only when the blow lands. */
     protected static float dying(GoddessOfDeath entity, float partialTick) {
         int collapse = entity.collapseTicks();
-        return collapse > 0 ? Mth.clamp((collapse + partialTick) / GoddessOfDeath.DEATH_TICKS, 0.0F, 1.0F) : 0.0F;
+        return collapse > 0 ? Mth.clamp((collapse + partialTick) / entity.collapseLength(), 0.0F, 1.0F) : 0.0F;
     }
 
     /** Ease-out growth from 0 to 1. */
