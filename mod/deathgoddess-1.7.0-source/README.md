@@ -324,6 +324,9 @@ in debug line numbers only, and comments in the code that was new in 1.1.1 are r
   with falling ash: what Limbo is now that death, as it was once understood, no longer exists, what waits after a
   last breath, and what that leaves for those who did it. `Esc` leaves at any moment; `beyond.epilogue` in
   `config/deathgoddess-client.toml` turns it off, and `beyond.screenShake` stills the shake of the new attacks.
+- **Thirteen new sounds**, the snap of her fingers and the music under the epilogue among them. Like the stand-ins
+  before them they are synthesised (`tools/gen_sundered_sounds.py`) and can be replaced through
+  `tools/import_sounds.py`.
 - **No more kick during the unveiling.** A server throws out, without asking, a player whose client reports a blow
   aimed at the player themselves ("Attempting to attack an invalid entity"), which a client looking through a
   cinematic's camera can find under its crosshair; and a player caught in the air by a cinematic hung there on the
