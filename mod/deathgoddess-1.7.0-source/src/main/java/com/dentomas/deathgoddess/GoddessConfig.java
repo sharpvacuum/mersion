@@ -17,6 +17,10 @@ public final class GoddessConfig {
     public static final ForgeConfigSpec.DoubleValue PHASE_4_HEALTH;
     public static final ForgeConfigSpec.DoubleValue PHASE_4_RESTORE;
     public static final ForgeConfigSpec.DoubleValue PHASE_5_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue SUNDERED_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue SUNDERED_RESISTANCE;
+    public static final ForgeConfigSpec.DoubleValue SUNDERED_HEART_LOSS;
+    public static final ForgeConfigSpec.BooleanValue SUNDERED_BURNS_TOTEMS;
 
     public static final ForgeConfigSpec.BooleanValue WATCH_ENABLED;
     public static final ForgeConfigSpec.IntValue LORDS_REQUIRED;
@@ -60,8 +64,10 @@ public final class GoddessConfig {
                 "В четвёртой фазе (без вуали): доля каждого удара, которую она игнорирует. 0.35 означает 35%.")
                 .defineInRange("phase4Resistance", 0.35D, 0.0D, 0.95D);
         PHASE_5_RESISTANCE = builder.comment(
-                "In her fifth and last phase, the share of every hit that she shrugs off. 0.5 is 50%.",
-                "В пятой, последней фазе: доля каждого удара, которую она игнорирует. 0.5 означает 50%.")
+                "In her last phase (the sixth; the key keeps the name it had when it was the fifth), the share of every",
+                "hit that she shrugs off. 0.5 is 50%.",
+                "В последней фазе (шестой; ключ сохранил прежнее имя): доля каждого удара, которую она игнорирует.",
+                "0.5 означает 50%.")
                 .defineInRange("phase5Resistance", 0.5D, 0.0D, 0.95D);
         PHASE_4_HEALTH = builder.comment(
                 "The share of her health at which she tears off her veil and the fourth phase begins. 0.1 is 10%.",
@@ -74,9 +80,33 @@ public final class GoddessConfig {
                 "Значение не выше phase4Health оставляет здоровье как есть.")
                 .defineInRange("phase4Restore", 0.4D, 0.0D, 1.0D);
         PHASE_5_HEALTH = builder.comment(
-                "The share of her health at which the fifth phase begins. 0.15 is 15%.",
-                "Доля здоровья, при которой начинается пятая фаза. 0.15 означает 15%.")
+                "The share of her health at which the last phase begins (the sixth; the key keeps its old name).",
+                "0.15 is 15%.",
+                "Доля здоровья, при которой начинается последняя фаза (шестая; ключ сохранил прежнее имя).",
+                "0.15 означает 15%.")
                 .defineInRange("phase5Health", 0.15D, 0.01D, 0.9D);
+        SUNDERED_HEALTH = builder.comment(
+                "The share of her health at which she tears the sky open and the fifth phase, the one before the last,",
+                "begins. It should lie between phase5Health and phase4Restore. 0.27 is 27%.",
+                "Доля здоровья, при которой она разрывает небо и начинается пятая, предпоследняя фаза.",
+                "Должна лежать между phase5Health и phase4Restore. 0.27 означает 27%.")
+                .defineInRange("sunderedHealth", 0.27D, 0.01D, 0.95D);
+        SUNDERED_RESISTANCE = builder.comment(
+                "In that fifth phase, under the eye beyond the sky, the share of every hit of every kind that she",
+                "shrugs off: the most of any of her phases. 0.65 is 65%.",
+                "В пятой фазе, под взглядом ока за небом: доля каждого удара любого вида, которую она игнорирует, -",
+                "наибольшая из всех фаз. 0.65 означает 65%.")
+                .defineInRange("sunderedResistance", 0.65D, 0.0D, 0.95D);
+        SUNDERED_HEART_LOSS = builder.comment(
+                "The share of every player's hearts that she burns to stone with a snap of her fingers when the fifth",
+                "phase begins. They come back when she dies, or when the player leaves her. 0 leaves hearts alone.",
+                "Доля сердец каждого игрока, которую она обращает в камень щелчком пальцев в начале пятой фазы.",
+                "Сердца возвращаются с её смертью или когда игрок покидает её. 0 - сердца не трогаются.")
+                .defineInRange("sunderedHeartLoss", 0.5D, 0.0D, 0.9D);
+        SUNDERED_BURNS_TOTEMS = builder.comment(
+                "Whether every Totem of Undying carried by any player burns away when the fifth phase begins.",
+                "Сгорают ли все тотемы бессмертия у всех игроков в начале пятой фазы.")
+                .define("sunderedBurnsTotems", true);
 builder.pop();
 
         builder.comment("The eye that opens above a player once enough Lords have been killed.",

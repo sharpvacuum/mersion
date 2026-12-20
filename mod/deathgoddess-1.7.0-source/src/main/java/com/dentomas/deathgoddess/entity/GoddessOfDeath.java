@@ -28,6 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -91,9 +92,48 @@ public class GoddessOfDeath extends Monster {
         * A death in the fifth phase is a cinematic: this long in all, with the blow landing on the tick
         * given. What is left after it is exactly the collapse every other death of hers plays.
         */
-    public static final int FINALE_TICKS = 340;
-    public static final int FINALE_KILL = FINALE_TICKS - DEATH_TICKS;
+    public static final int FINALE_KILL = 240;
+    /** How long her end in the last phase takes once the blow has landed: she does not simply fall, see {@link #collapseLength}. */
+    public static final int LAST_LIGHT_TICKS = 330;
+    public static final int FINALE_TICKS = FINALE_KILL + LAST_LIGHT_TICKS;
     private static final int ETERNITY_DESCEND = 206;
+
+    /** The sundering: the ticks on which the sky tears, the totems burn, her fingers snap, and the stage is let go. */
+    public static final int SUNDER_TEAR = 60;
+    public static final int SUNDER_TOTEMS = 112;
+    public static final int SUNDER_SNAP = 170;
+    public static final int SUNDER_RELEASE = 246;
+    private static final int SUNDER_BURST = 250;
+    /** The Strike of Life and Death: the first blow, the beat between blows, how many, and the warning each gets. */
+    public static final int STRIKE_FIRST = 84;
+    public static final int STRIKE_BEAT = 14;
+    public static final int STRIKE_COUNT = 14;
+    private static final int STRIKE_LEAD = 26;
+    public static final int STRIKE_FINALE = 304;
+    private static final int STRIKE_DESCEND = 316;
+    /** The hands strike within this of where she cast it: a field sixty blocks across. */
+    public static final double STRIKE_FIELD = 30.0D;
+    /** The Punishment of the Five: between these ticks she is not herself but the size of the sky. */
+    public static final int GIANT_FROM = 44;
+    public static final int GIANT_UNTIL = 386;
+    private static final int FIVE_VANISH = 30;
+    private static final int FIVE_RETURN = 394;
+    /** How far behind the middle of the field she rises, and how many times her own size. */
+    public static final double GIANT_DISTANCE = 30.0D;
+    public static final float GIANT_SCALE = 9.0F;
+    public static final int FIVE_FIRST_BLOW = 126;
+    public static final int FIVE_BLOW_EVERY = 20;
+    public static final int FIVE_RAKE = 244;
+    public static final int SHARD_TORN = 262;
+    public static final int SHARD_HELD = 296;
+    public static final int SHARD_THROWN = 330;
+    public static final int SHARD_LANDS = 362;
+    /** The piece of sky she drops flattens everything within this of the middle of the field. */
+    public static final float SHARD_RADIUS = 24.0F;
+    /** The Gaze of the Beyond. */
+    private static final int BEYOND_BEAMS_END = 256;
+    private static final int BEYOND_TEAR = 268;
+    private static final int BEYOND_DESCEND = 344;
     /** Everything within this of her is held still while a cinematic of hers plays. */
     private static final double HOLD_RANGE = 72.0D;
     /** Every Goddess that is holding her stage still at the moment; server side only. */
@@ -142,6 +182,8 @@ public class GoddessOfDeath extends Monster {
             UUID.nameUUIDFromBytes("deathgoddess:final_act_speed".getBytes(StandardCharsets.UTF_8));
     private static final DustParticleOptions CRIMSON = new DustParticleOptions(new Vector3f(0.44F, 0.05F, 0.12F), 1.3F);
     private static final DustParticleOptions THREAD = new DustParticleOptions(new Vector3f(0.05F, 0.03F, 0.04F), 0.6F);
+    private static final DustParticleOptions TOTEM_FIRE = new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.05F), 1.25F);
+    private static final DustParticleOptions TOTEM_CINDER = new DustParticleOptions(new Vector3f(0.45F, 0.02F, 0.04F), 0.8F);
 
     private static final EntityDataAccessor<Integer> ACTION =
             SynchedEntityData.defineId(GoddessOfDeath.class, EntityDataSerializers.INT);
@@ -152,6 +194,8 @@ public class GoddessOfDeath extends Monster {
     private static final EntityDataAccessor<Boolean> UNVEILED =
             SynchedEntityData.defineId(GoddessOfDeath.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ETERNAL =
+            SynchedEntityData.defineId(GoddessOfDeath.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SUNDERED =
             SynchedEntityData.defineId(GoddessOfDeath.class, EntityDataSerializers.BOOLEAN);
     /** The id of her boss bar, so that a client can tell which bar on its screen is hers. */
     private static final EntityDataAccessor<Optional<UUID>> BAR_ID =
@@ -171,8 +215,9 @@ public class GoddessOfDeath extends Monster {
     private int clientActionTicks;
     /** Client-side: ticks since the third phase began, for the parts of her that only show then. */
     public int finalActTicks;
-    /** Client-side: the same for the fourth and the fifth phase. */
+    /** Client-side: the same for the fourth, the fifth and the last phase. */
     public int unveiledTicks;
+    public int sunderedTicks;
     public int eternalTicks;
 
     private final ServerBossEvent bossEvent = (ServerBossEvent) new ServerBossEvent(this.getDisplayName(),
@@ -202,6 +247,12 @@ public class GoddessOfDeath extends Monster {
     @Nullable
     private GoddessAction encore;
     private Vec3 skyBase = Vec3.ZERO;
+    /** The two hands of the Strike of Life and Death, the gazes of the Gaze of the Beyond, and where the Five are aimed. */
+    private final SkyHand[] skyHands = new SkyHand[2];
+    private final List<EyeBeam> eyeBeams = new ArrayList<>();
+    private Vec3 fiveCenter = Vec3.ZERO;
+    /** Whose totems are burning, and how many each had; never saved. */
+    private final Map<UUID, Integer> burning = new HashMap<>();
     /** Where she stood when the action began, for magic that must stay centred while she moves on. */
     private Vec3 castPos = Vec3.ZERO;
     /** Which way round she is circling (1 or -1), how far out, and how far she has eased into the glide. */
@@ -266,6 +317,7 @@ public class GoddessOfDeath extends Monster {
         this.entityData.define(FINAL_ACT, false);
         this.entityData.define(UNVEILED, false);
         this.entityData.define(ETERNAL, false);
+        this.entityData.define(SUNDERED, false);
         this.entityData.define(BAR_ID, Optional.empty());
         this.entityData.define(FINALE, new CompoundTag());
     }
@@ -299,14 +351,29 @@ public class GoddessOfDeath extends Monster {
         return this.entityData.get(UNVEILED);
     }
 
-    /** Fifth and last phase. */
+    /** Fifth phase, the one before the last: she has torn the sky open, and what is beyond it is looking in. */
+    public boolean isSundered() {
+        return this.entityData.get(SUNDERED);
+    }
+
+    /** Sixth and last phase. */
     public boolean isEternal() {
         return this.entityData.get(ETERNAL);
     }
 
-    /** 1 to 5. */
+    /** 1 to 6. */
     public int phase() {
-        return this.isEternal() ? 5 : this.isUnveiled() ? 4 : this.isFinalAct() ? 3 : this.isEnraged() ? 2 : 1;
+        return this.isEternal() ? 6 : this.isSundered() ? 5 : this.isUnveiled() ? 4 : this.isFinalAct() ? 3
+                : this.isEnraged() ? 2 : 1;
+    }
+
+    /** True while she is the giant of the Punishment of the Five; the same on both sides, each by its own clock. */
+    public boolean isGiant() {
+        if (this.getAction() != GoddessAction.PUNISHMENT_OF_THE_FIVE) {
+            return false;
+        }
+        int tick = this.level.isClientSide ? this.clientActionTicks : this.actionTicks;
+        return tick >= GIANT_FROM && tick < GIANT_UNTIL;
     }
 
     public Optional<UUID> barId() {
@@ -333,9 +400,14 @@ public class GoddessOfDeath extends Monster {
         return this.isAlive() || this.inFinale();
     }
 
-    /** How long she has been collapsing: her death, less the cinematic that goes before it in the fifth phase. */
+    /** How long she has been collapsing: her death, less the cinematic that goes before it in the last phase. */
     public int collapseTicks() {
         return this.isEternal() ? Math.max(0, this.dyingTicks - FINALE_KILL) : this.dyingTicks;
+    }
+
+    /** How long the collapse takes in all: in the last phase it is not a fall but a long going out. */
+    public int collapseLength() {
+        return this.isEternal() ? LAST_LIGHT_TICKS : DEATH_TICKS;
     }
 
     /** Client-side: plays the animation of an action without her doing it, for the cinematic of her death. */
@@ -393,7 +465,8 @@ public class GoddessOfDeath extends Monster {
             if (target != null && action != GoddessAction.SPAWN && action != GoddessAction.PHASE
                     && action != GoddessAction.FINAL_ACT && action != GoddessAction.DANSE_MACABRE
                     && action != GoddessAction.UNVEILING && action != GoddessAction.APOTHEOSIS
-                    && action != GoddessAction.MIDNIGHT && action != GoddessAction.THOUSAND_DEATHS) {
+                    && action != GoddessAction.MIDNIGHT && action != GoddessAction.THOUSAND_DEATHS
+                    && action != GoddessAction.SUNDERING && action != GoddessAction.PUNISHMENT_OF_THE_FIVE) {
 this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             }
             if (target != null && this.drifts(action)) {
@@ -430,7 +503,12 @@ this.getLookControl().setLookAt(target, 30.0F, 30.0F);
             this.startAction(GoddessAction.UNVEILING);
             return;
         }
-        if (this.isUnveiled() && !this.isEternal()
+        if (this.isUnveiled() && !this.isSundered()
+                && this.getHealth() <= this.getMaxHealth() * GoddessConfig.SUNDERED_HEALTH.get().floatValue()) {
+            this.startAction(GoddessAction.SUNDERING);
+            return;
+        }
+        if (this.isSundered() && !this.isEternal()
                 && this.getHealth() <= this.getMaxHealth() * GoddessConfig.PHASE_5_HEALTH.get().floatValue()) {
             this.startAction(GoddessAction.APOTHEOSIS);
             return;
@@ -484,6 +562,10 @@ if (this.cooldown > 0) {
             case LAST_BREATH -> this.playSound(ModSounds.REQUIEM_CHARGE.get(), 5.0F, 1.1F * haste);
             case ETERNITY -> this.playSound(ModSounds.SKY_PART.get(), 6.0F, 0.85F * haste);
             case THOUSAND_DEATHS -> this.playSound(ModSounds.DANSE.get(), 5.0F, 0.8F * haste);
+            case SUNDERING -> this.playSound(ModSounds.FINAL_ACT.get(), 6.0F, 0.6F);
+            case STRIKE_OF_LIFE_AND_DEATH -> this.playSound(ModSounds.SKY_HANDS.get(), 8.0F, haste);
+            case PUNISHMENT_OF_THE_FIVE -> this.playSound(ModSounds.VEIL_STEP.get(), 4.0F, 0.6F * haste);
+            case GAZE_OF_THE_BEYOND -> this.playSound(ModSounds.GAZE_CHARGE.get(), 6.0F, 0.6F * haste);
             default -> {
             }
         }
@@ -495,8 +577,14 @@ if (this.cooldown > 0) {
     private boolean hastened(GoddessAction action) {
         return this.isFinalAct() && action != GoddessAction.NONE && action != GoddessAction.SPAWN
                 && action != GoddessAction.PHASE && action != GoddessAction.FINAL_ACT
-                && action != GoddessAction.UNVEILING && action != GoddessAction.APOTHEOSIS;
-}
+                && action != GoddessAction.UNVEILING && action != GoddessAction.APOTHEOSIS
+                && action != GoddessAction.SUNDERING;
+    }
+
+    /** So many ticks of an action, in ticks of the world: fewer in the third phase and after, when her clock runs fast. */
+    private int pace(int ticks) {
+        return this.isFinalAct() ? Math.max(1, Math.round(ticks / HASTE)) : ticks;
+    }
 
     /** A warning of so many ticks: shorter in the third phase with everything else, but never cut to under a second. */
     private int tell(int ticks) {
@@ -514,7 +602,9 @@ if (this.cooldown > 0) {
             return false;
         }
         return switch (action) {
-            case NONE, SPAWN, PHASE, FINAL_ACT, SWEEP, VEIL_STEP, UNVEILING, APOTHEOSIS -> false;
+            case NONE, SPAWN, PHASE, FINAL_ACT, SWEEP, VEIL_STEP, UNVEILING, APOTHEOSIS, SUNDERING -> false;
+            // Under the eye she conducts from where she hangs, or is not there at all.
+            case STRIKE_OF_LIFE_AND_DEATH, PUNISHMENT_OF_THE_FIVE, GAZE_OF_THE_BEYOND -> false;
             // The clock, the breath and the dance are all counted from where she stands; from the sky she rules, she does not wander.
             case MIDNIGHT, LAST_BREATH, ETERNITY, THOUSAND_DEATHS -> false;
 // The halo has to hold still to see; once it has struck she is free again.
@@ -626,6 +716,13 @@ if (this.cooldown > 0) {
             weights.put(GoddessAction.UNBLINKING, 5);
             weights.put(GoddessAction.LAST_BREATH, dist < 34.0D ? 5 : 0);
         }
+        if (this.isSundered()) {
+            // What the torn sky gave her. In the last phase she still has it, but her own two last attacks come first.
+            int beyond = this.isEternal() ? 4 : 9;
+            weights.put(GoddessAction.STRIKE_OF_LIFE_AND_DEATH, beyond);
+            weights.put(GoddessAction.PUNISHMENT_OF_THE_FIVE, beyond);
+            weights.put(GoddessAction.GAZE_OF_THE_BEYOND, beyond);
+        }
         if (this.isEternal()) {
             weights.put(GoddessAction.ETERNITY, 7);
             weights.put(GoddessAction.THOUSAND_DEATHS, 7);
@@ -658,6 +755,9 @@ weights.replaceAll((action, weight) -> this.actionCooldowns[action.ordinal()] > 
             case LAST_BREATH -> 340;
             case ETERNITY -> 700;
             case THOUSAND_DEATHS -> 620;
+            case STRIKE_OF_LIFE_AND_DEATH -> 520;
+            case PUNISHMENT_OF_THE_FIVE -> 760;
+            case GAZE_OF_THE_BEYOND -> 600;
             case VEIL_STEP -> 120;
 default -> 0;
         };
@@ -1032,6 +1132,10 @@ default -> 0;
             case LAST_BREATH -> this.lastBreath(tick);
             case ETERNITY -> this.eternity(tick, target);
             case THOUSAND_DEATHS -> this.thousandDeaths(tick, target);
+            case SUNDERING -> this.sundering(tick);
+            case STRIKE_OF_LIFE_AND_DEATH -> this.strikeOfLifeAndDeath(tick, target);
+            case PUNISHMENT_OF_THE_FIVE -> this.punishmentOfTheFive(tick);
+            case GAZE_OF_THE_BEYOND -> this.gazeOfTheBeyond(tick, target);
             default -> {
             }
         }
@@ -1041,6 +1145,9 @@ default -> 0;
         float scaled = damage * GoddessConfig.DAMAGE_MULTIPLIER.get().floatValue();
         if (this.isEternal()) {
             return scaled * 1.8F;
+        }
+        if (this.isSundered()) {
+            return scaled * 1.7F;
         }
         if (this.isUnveiled()) {
             return scaled * 1.6F;
@@ -1498,12 +1605,17 @@ return this.isEnraged() ? scaled * 1.2F : scaled;
         return false;
     }
 
-    /** While the veil comes off, and while the cinematic of her death plays. */
+    /** While the veil comes off, while the sky is torn, and while the cinematic of her death plays. */
     public boolean isHolding() {
         if (this.isEternal() && this.dyingTicks > 0) {
             return this.dyingTicks < FINALE_TICKS;
         }
-        return this.isAlive() && this.getAction() == GoddessAction.UNVEILING && this.actionTicks <= UNVEIL_RELEASE;
+        if (!this.isAlive()) {
+            return false;
+        }
+        GoddessAction action = this.getAction();
+        return action == GoddessAction.UNVEILING && this.actionTicks <= UNVEIL_RELEASE
+                || action == GoddessAction.SUNDERING && this.actionTicks <= SUNDER_RELEASE;
     }
 
     /**
@@ -1537,10 +1649,12 @@ return this.isEnraged() ? scaled * 1.2F : scaled;
     private void clearMagic() {
         for (Entity each : this.level.getEntities(this, this.getBoundingBox().inflate(96.0D),
                 e -> e instanceof DeathSigil || e instanceof DeathBolt || e instanceof WatchingEye || e instanceof Meteor
-                        || e instanceof Fissure || e instanceof DeadHand)) {
+                        || e instanceof Fissure || e instanceof DeadHand || e instanceof SkyHand || e instanceof SkyShard
+                        || e instanceof EyeBeam)) {
             each.discard();
         }
         this.hoistSigils.clear();
+        this.eyeBeams.clear();
     }
 
     /** Every player she could reach, and whoever has her attention besides. */
@@ -1749,9 +1863,10 @@ Vec3 face = this.position().add(direction(this.yBodyRot).scale(0.3D)).add(0.0D, 
         if (tick != APOTHEOSIS_BURST) {
             return;
         }
+        this.entityData.set(SUNDERED, true);
         this.entityData.set(ETERNAL, true);
         this.applyEternal();
-        // The fifth phase always opens with eternity.
+        // The last phase always opens with eternity.
         this.encore = GoddessAction.ETERNITY;
         this.playSound(ModSounds.REQUIEM_RELEASE.get(), 6.0F, 0.7F);
         this.particles(ParticleTypes.LARGE_SMOKE, chest, 160, 2.5D, 2.5D, 0.25D);
@@ -1861,6 +1976,371 @@ Vec3 face = this.position().add(direction(this.yBodyRot).scale(0.3D)).add(0.0D, 
         }
     }
 
+    // ---- fifth phase: the sky torn open
+
+    /** Hangs her so far above the ground she left, or lets her down again. */
+    private void hang(boolean up, double height) {
+        if (!up) {
+            this.setNoGravity(false);
+            return;
+        }
+        this.setNoGravity(true);
+        double lift = Mth.clamp((this.skyBase.y + height - this.getY()) * 0.15D, -0.4D, 0.4D);
+        this.setDeltaMovement(0.0D, lift, 0.0D);
+    }
+
+    private void faceCast() {
+        this.setYRot(this.castYaw);
+        this.setXRot(0.0F);
+        this.yBodyRot = this.castYaw;
+        this.yHeadRot = this.castYaw;
+    }
+
+    /**
+     * The sundering. She lifts one hand and the sky comes apart along it, and there is an eye behind
+     * the sky. Under it nothing that cheats death is allowed: every totem burns. Then she snaps her
+     * fingers, and half of every heart on the stage is stone.
+     */
+    private void sundering(int tick) {
+        if (tick <= SUNDER_RELEASE) {
+            this.holdStage();
+        }
+        if (tick == 1) {
+            this.clearMagic();
+            this.skyBase = DeathMagic.ground(this.level, this.position());
+            this.burning.clear();
+        }
+        this.hang(tick < SUNDER_BURST, 2.6D);
+        this.faceCast();
+        Vec3 hand = this.position().add(direction(this.yBodyRot + 90.0F).scale(-0.9D)).add(0.0D, 5.3D, 0.0D);
+        if (tick < SUNDER_TEAR) {
+            if (tick % 3 == 0) {
+                this.threadsFromAbove(this.position(), 2.2D);
+            }
+            // A seam of light climbing from her hand to where the sky will give.
+            if (tick > 16 && tick % 2 == 0) {
+                double reach = (tick - 16) / (double) (SUNDER_TEAR - 16) * SKY_CEILING;
+                this.particleLine(CRIMSON, hand, hand.add(0.0D, reach, 0.0D), 1.1D);
+            }
+        } else if (tick == SUNDER_TEAR) {
+            this.entityData.set(SUNDERED, true);
+            this.applySundered();
+            // The fifth phase always opens with the hands.
+            this.encore = GoddessAction.STRIKE_OF_LIFE_AND_DEATH;
+            this.playSound(ModSounds.SKY_TEAR.get(), 12.0F, 1.0F);
+            this.particles(ParticleTypes.LARGE_SMOKE, hand, 60, 0.5D, 0.5D, 0.1D);
+            this.particles(CRIMSON, hand.add(0.0D, SKY_CEILING * 0.5D, 0.0D), 260, 1.2D, SKY_CEILING * 0.5D, 0.0D);
+        }
+        if (tick == SUNDER_TOTEMS) {
+            this.burnTotems();
+        } else if (tick > SUNDER_TOTEMS && tick <= SUNDER_TOTEMS + 44) {
+            this.totemFire(tick - SUNDER_TOTEMS);
+        }
+        if (tick == SUNDER_SNAP) {
+            this.snap(hand);
+        } else if (tick == SUNDER_BURST) {
+            this.sunderBurst();
+        }
+    }
+
+    /** Every Totem of Undying carried by anyone on the stage is taken at once. */
+    private void burnTotems() {
+        if (!GoddessConfig.SUNDERED_BURNS_TOTEMS.get()) {
+            return;
+        }
+        for (Player player : this.level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(HOLD_RANGE),
+                GoddessOfDeath::isFair)) {
+            int burnt = HeartToll.burnTotems(player);
+            if (burnt <= 0) {
+                continue;
+            }
+            this.burning.put(player.getUUID(), burnt);
+            this.level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.TOTEM_BURN.get(),
+                    SoundSource.HOSTILE, 2.5F, 1.0F);
+            player.displayClientMessage(Component.translatable("message.deathgoddess.totems_burnt")
+                    .withStyle(ChatFormatting.DARK_RED), true);
+            this.particles(TOTEM_FIRE, player.position().add(0.0D, 1.0D, 0.0D), 40, 0.35D, 0.5D, 0.0D);
+        }
+    }
+
+    /** What is left of them goes up in red: three threads of it wound round each player, closing as they rise. */
+    private void totemFire(int step) {
+        for (UUID id : this.burning.keySet()) {
+            Player player = this.level.getPlayerByUUID(id);
+            if (player == null) {
+                continue;
+            }
+            double radius = 1.1D - step * 0.02D;
+            double height = 0.1D + step * 0.062D;
+            for (int strand = 0; strand < 3; strand++) {
+                double angle = step * 0.42D + strand * Math.PI * 2.0D / 3.0D;
+                Vec3 at = player.position().add(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
+                this.particles(TOTEM_FIRE, at, 2, 0.03D, 0.03D, 0.0D);
+                if (step % 3 == strand) {
+                    this.particles(TOTEM_CINDER, at, 1, 0.05D, 0.05D, 0.0D);
+                }
+            }
+            if (step % 5 == 0) {
+                this.particles(ParticleTypes.SMOKE, player.position().add(0.0D, height, 0.0D), 3, 0.2D, 0.1D, 0.01D);
+            }
+            if (step == 44) {
+                // Gone: a last breath of it overhead.
+                Vec3 crown = player.position().add(0.0D, 2.9D, 0.0D);
+                this.particles(TOTEM_FIRE, crown, 50, 0.4D, 0.3D, 0.0D);
+                this.particles(TOTEM_CINDER, crown, 30, 0.7D, 0.5D, 0.0D);
+                this.particles(ParticleTypes.LARGE_SMOKE, crown, 8, 0.3D, 0.2D, 0.02D);
+            }
+        }
+        if (step >= 44) {
+            this.burning.clear();
+        }
+    }
+
+    /** One snap of her fingers, and a share of every heart on the stage is burnt to stone. */
+    private void snap(Vec3 hand) {
+        this.playSound(ModSounds.FINGER_SNAP.get(), 12.0F, 1.0F);
+        this.particles(CRIMSON, hand, 40, 0.25D, 0.25D, 0.0D);
+        this.particles(ParticleTypes.FLASH, hand, 1, 0.0D, 0.0D, 0.0D);
+        float share = GoddessConfig.SUNDERED_HEART_LOSS.get().floatValue();
+        for (Player player : this.level.getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(HOLD_RANGE),
+                GoddessOfDeath::isFair)) {
+            if (player instanceof ServerPlayer server && HeartToll.burn(server, share)) {
+                Vec3 chest = player.position().add(0.0D, 1.1D, 0.0D);
+                this.particles(TOTEM_FIRE, chest, 26, 0.3D, 0.35D, 0.0D);
+                this.particles(ParticleTypes.SMOKE, chest, 10, 0.2D, 0.3D, 0.02D);
+            }
+        }
+    }
+
+    /** The stage is let go as at the unveiling: a shove that harms nobody, and a toll to outrun. */
+    private void sunderBurst() {
+        Vec3 chest = this.position().add(0.0D, 2.0D, 0.0D);
+        this.particles(ParticleTypes.LARGE_SMOKE, chest, 160, 2.5D, 2.0D, 0.2D);
+        this.particles(CRIMSON, chest, 240, 5.0D, 2.5D, 0.0D);
+        this.playSound(ModSounds.REQUIEM_RELEASE.get(), 6.0F, 0.75F);
+        for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(12.0D),
+                e -> e != this && e.isAlive())) {
+            Vec3 away = victim.position().subtract(this.position()).multiply(1.0D, 0.0D, 1.0D);
+            if (away.lengthSqr() < 1.0E-4D) {
+                away = direction(this.yBodyRot);
+            }
+            away = away.normalize();
+            victim.setDeltaMovement(away.x * 1.8D, 0.5D, away.z * 1.8D);
+            victim.hasImpulse = true;
+            victim.hurtMarked = true;
+        }
+        DeathSigil.ring(this.level, this, this.skyBase, 9.0F, 19.0F, 36, this.power(11.0F), DeathSigil.TOLL);
+        this.witherAround(19.0D);
+    }
+
+    /**
+     * The Strike of Life and Death. Two hands come down out of the torn sky, the pale one and the
+     * black one, and she rises between them and conducts: every beat of her own hands is a palm on
+     * the ground somewhere on the field, the left hand's wherever it falls, the right hand's on someone.
+     * At the end both come down together.
+     */
+    private void strikeOfLifeAndDeath(int tick, @Nullable LivingEntity target) {
+        if (tick == 1) {
+            this.skyBase = DeathMagic.ground(this.level, this.position());
+            for (int kind = 0; kind < this.skyHands.length; kind++) {
+                this.skyHands[kind] = SkyHand.descend(this.level, this, this.skyBase, this.castYaw, kind);
+            }
+        }
+        this.hang(tick < STRIKE_DESCEND, SKY_HEIGHT + 2.0D);
+        int beat = tick + STRIKE_LEAD - STRIKE_FIRST;
+        if (beat >= 0 && beat % STRIKE_BEAT == 0 && beat / STRIKE_BEAT < STRIKE_COUNT) {
+            int count = beat / STRIKE_BEAT;
+            int kind = count % 2;
+            LivingEntity victim = kind == SkyHand.DEATH ? this.preyAt(count / 2, target) : null;
+            this.strikeWith(kind, victim != null ? victim.position() : this.somewhere(STRIKE_FIELD - SkyHand.RADIUS));
+        } else if (tick == STRIKE_FINALE - STRIKE_LEAD) {
+            // Both at once: one on whoever she is pressing, the other on whoever is next, or close beside.
+            LivingEntity first = this.preyAt(0, target);
+            LivingEntity second = this.preyAt(1, target);
+            Vec3 one = first != null ? first.position() : this.aimPoint();
+            Vec3 other = second != null && second != first ? second.position()
+                    : one.add(direction(this.random.nextFloat() * 360.0F).scale(SkyHand.RADIUS * 1.7D));
+            this.strikeWith(SkyHand.DEATH, one);
+            this.strikeWith(SkyHand.LIFE, other);
+        } else if (tick == STRIKE_FINALE + 10) {
+            for (SkyHand hand : this.skyHands) {
+                if (hand != null) {
+                    hand.leave();
+                }
+            }
+        }
+    }
+
+    /** A point on the field within so far of its middle, anywhere at all. */
+    private Vec3 somewhere(double radius) {
+        double angle = this.random.nextDouble() * Math.PI * 2.0D;
+        double distance = Math.sqrt(this.random.nextDouble()) * radius;
+        return this.skyBase.add(Math.cos(angle) * distance, 0.0D, Math.sin(angle) * distance);
+    }
+
+    private void strikeWith(int kind, Vec3 at) {
+        // Never beyond the field: sixty blocks across, and each palm ten.
+        Vec3 from = at.subtract(this.skyBase).multiply(1.0D, 0.0D, 1.0D);
+        double limit = STRIKE_FIELD - SkyHand.RADIUS;
+        if (from.lengthSqr() > limit * limit) {
+            from = from.normalize().scale(limit);
+        }
+        Vec3 ground = DeathMagic.ground(this.level, new Vec3(this.skyBase.x + from.x, at.y, this.skyBase.z + from.z));
+        int lead = this.pace(STRIKE_LEAD);
+        DeathSigil.disc(this.level, this, ground, SkyHand.RADIUS, lead, this.power(13.0F), DeathSigil.PILLAR).quiet();
+        SkyHand hand = this.skyHands[kind];
+        if (hand != null && !hand.isRemoved()) {
+            hand.strike(ground, lead);
+        }
+    }
+
+    /**
+     * The Punishment of the Five. She comes apart, and stands up again behind the field the size of
+     * the sky, from the waist up; below that there is nothing to her. Five of her arms come down
+     * across the field one after another, then all five together. The sixth has gone up into the
+     * rift, and what it brings back is a piece of the sky, which she lets fall in the middle.
+     */
+    private void punishmentOfTheFive(int tick) {
+        if (tick == 1) {
+            this.fiveCenter = DeathMagic.ground(this.level, this.castPos);
+        }
+        this.faceCast();
+        Vec3 ahead = direction(this.castYaw);
+        Vec3 seat = this.fiveCenter.subtract(ahead.scale(GIANT_DISTANCE));
+        if (tick < FIVE_VANISH) {
+            this.particles(ParticleTypes.LARGE_SMOKE, this.position().add(0.0D, 1.8D, 0.0D), 8, 0.4D, 1.3D, 0.02D);
+            this.particles(CRIMSON, this.position().add(0.0D, 2.0D + tick * 0.2D, 0.0D), 6, 0.5D, 1.0D, 0.0D);
+        } else if (tick == FIVE_VANISH) {
+            Vec3 floor = DeathMagic.ground(this.level, seat);
+            this.teleportTo(floor.x, floor.y, floor.z);
+            this.setDeltaMovement(Vec3.ZERO);
+        } else if (tick == GIANT_FROM) {
+            this.playSound(ModSounds.GIANT_RISE.get(), 12.0F, 1.0F);
+        } else if (tick == FIVE_RETURN) {
+            this.teleportTo(this.castPos.x, this.castPos.y, this.castPos.z);
+            this.setDeltaMovement(Vec3.ZERO);
+            this.playSound(ModSounds.VEIL_STEP.get(), 3.0F, 0.8F);
+            this.particles(ParticleTypes.LARGE_SMOKE, this.castPos.add(0.0D, 1.8D, 0.0D), 40, 0.5D, 1.3D, 0.03D);
+        }
+        if (tick > GIANT_FROM && tick < GIANT_UNTIL && tick % 2 == 0) {
+            // Where the rest of her ought to be: smoke, pouring off the edge of what there is.
+            this.particles(ParticleTypes.CAMPFIRE_COSY_SMOKE, seat.add(0.0D, 1.0D, 0.0D), 3, 6.0D, 0.6D, 0.01D);
+        }
+        // The five, outermost first, each across the whole field; the gaps between them are the only ground.
+        int blow = tick + 30 - FIVE_FIRST_BLOW;
+        if (blow >= 0 && blow % FIVE_BLOW_EVERY == 0 && blow / FIVE_BLOW_EVERY < 5) {
+            int[] order = {-2, 2, -1, 1, 0};
+            this.fiveBlow(seat, order[blow / FIVE_BLOW_EVERY] * 18.0F, 30, true);
+        } else if (tick == FIVE_RAKE - 36) {
+            // And once more with all five at once, laid across the gaps of the first.
+            float side = this.random.nextBoolean() ? 1.0F : -1.0F;
+            for (int i = -2; i <= 2; i++) {
+                this.fiveBlow(seat, side * (i * 18.0F + 9.0F), 36, i == 0);
+            }
+        }
+        if (tick == SHARD_TORN) {
+            int lands = this.pace(SHARD_LANDS - SHARD_TORN);
+            Vec3 from = seat.add(ahead.scale(3.0D)).add(0.0D, SKY_CEILING + 4.0D, 0.0D);
+            Vec3 hold = seat.add(ahead.scale(9.0D)).add(0.0D, 33.0D, 0.0D);
+            SkyShard.tear(this.level, this, this.fiveCenter, from, hold, this.pace(SHARD_HELD - SHARD_TORN),
+                    this.pace(SHARD_THROWN - SHARD_TORN), lands, 11.0F);
+            DeathSigil.disc(this.level, this, this.fiveCenter, SHARD_RADIUS, lands, this.power(26.0F), DeathSigil.TOLL).quiet();
+            this.level.playSound(null, from.x, from.y - 12.0D, from.z, ModSounds.SHARD_TEAR.get(), SoundSource.HOSTILE, 14.0F, 1.0F);
+        } else if (tick == SHARD_LANDS - 12) {
+            // What it throws up when it lands rolls on outward, for whoever thought the edge of it was far enough.
+            DeathSigil.ring(this.level, this, this.fiveCenter, SHARD_RADIUS, SHARD_RADIUS + 11.0F, this.pace(34),
+                    this.power(13.0F), DeathSigil.TOLL);
+        } else if (tick == SHARD_LANDS) {
+            DeathMagic.blightDisc(this.level, this, this.fiveCenter, SHARD_RADIUS);
+            for (LivingEntity victim : this.level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(this.fiveCenter, this.fiveCenter).inflate(SHARD_RADIUS + 14.0D, 8.0D, SHARD_RADIUS + 14.0D),
+                    e -> e != this && e.isAlive())) {
+                // Even those it missed are thrown off their feet.
+                Vec3 away = victim.position().subtract(this.fiveCenter).multiply(1.0D, 0.0D, 1.0D);
+                double flat = away.length();
+                if (flat > SHARD_RADIUS + 14.0D || victim instanceof Player player && !isFair(player)) {
+                    continue;
+                }
+                away = flat < 0.1D ? ahead : away.scale(1.0D / flat);
+                victim.setDeltaMovement(away.x * 1.3D, 0.62D, away.z * 1.3D);
+                victim.hasImpulse = true;
+                victim.hurtMarked = true;
+            }
+        }
+    }
+
+    /** One arm: a strip seven blocks wide from where she rises to the far edge of the field. */
+    private void fiveBlow(Vec3 seat, float turn, int warning, boolean loud) {
+        float yaw = this.castYaw + turn;
+        Vec3 from = seat.add(direction(yaw).scale(8.0D));
+        DeathSigil sigil = DeathSigil.line(this.level, this, new Vec3(from.x, this.fiveCenter.y, from.z), yaw, 56.0F, 7.0F,
+                this.pace(warning), this.power(15.0F), DeathSigil.BLADE);
+        if (!loud) {
+            sigil.quiet();
+        }
+    }
+
+    /**
+     * The Gaze of the Beyond. She goes up to the rift and asks, and the eye looks down: where it
+     * looks there is a column of light, and nothing lives in it. It follows whoever she is pressing,
+     * and then there are two of them, and three. Every so often it blinks, and the ground round each
+     * gaze answers. When it has seen enough it weeps, once, and what it weeps is a stone.
+     */
+    private void gazeOfTheBeyond(int tick, @Nullable LivingEntity target) {
+        if (tick == 1) {
+            this.skyBase = DeathMagic.ground(this.level, this.position());
+            this.eyeBeams.clear();
+        }
+        this.hang(tick < BEYOND_DESCEND, SKY_HEIGHT + 4.0D);
+        if (tick == 30 || tick == 86 || tick == 142) {
+            this.openGaze((tick - 30) / 56, target, this.pace(BEYOND_BEAMS_END - tick));
+        }
+        if (tick >= 104 && tick <= 236 && (tick - 104) % 44 == 0) {
+            // The blink.
+            boolean first = true;
+            for (EyeBeam beam : this.eyeBeams) {
+                if (beam.isRemoved() || !beam.burning()) {
+                    continue;
+                }
+                DeathSigil sigil = DeathSigil.ring(this.level, this, beam.position(), 4.0F, 10.0F, this.tell(26),
+                        this.power(10.0F), DeathSigil.TOLL);
+                if (!first) {
+                    sigil.quiet();
+                }
+                first = false;
+            }
+        }
+        if (tick == BEYOND_TEAR) {
+            int fall = this.pace(44);
+            Vec3 gap = this.skyBase.add(0.0D, SKY_CEILING, 0.0D);
+            Meteor.fall(this.level, this, gap, this.skyBase, fall, 9.0F, this.power(16.0F));
+            for (int wave = 0; wave < 3; wave++) {
+                DeathSigil sigil = DeathSigil.ring(this.level, this, this.skyBase, 9.0F + wave * 8.0F, 17.0F + wave * 8.0F,
+                        fall + (wave + 1) * 8, this.power(12.0F), DeathSigil.TOLL);
+                if (wave > 0) {
+                    sigil.quiet();
+                }
+            }
+        }
+    }
+
+    private void openGaze(int index, @Nullable LivingEntity target, int life) {
+        int warmup = this.tell(30);
+        float damage = this.power(8.0F);
+        LivingEntity victim = index == 0 || index < this.prey.size() ? this.preyAt(index, target) : null;
+        EyeBeam beam;
+        if (victim != null) {
+            // It opens a little way off, so that nobody is standing in it when it does.
+            Vec3 at = victim.position().add(direction(this.random.nextFloat() * 360.0F).scale(7.0D));
+            beam = EyeBeam.hunt(this.level, this, at, victim, warmup, life, 3.0F, 0.225D, damage);
+        } else {
+            // Nobody else to look at: it walks the field instead, one way near the middle, the other way further out.
+            beam = EyeBeam.orbit(this.level, this, this.skyBase, index == 1 ? 12.0D : 22.0D, this.castYaw + index * 137.0F,
+                    index == 1 ? 1.05F : -0.6F, warmup, life, 3.0F, damage);
+        }
+        this.eyeBeams.add(beam);
+    }
+
     // ---- thrown magic
 
     private void crescents(float[] offsets) {
@@ -1935,6 +2415,10 @@ Vec3 face = this.position().add(direction(this.yBodyRot).scale(0.3D)).add(0.0D, 
         this.bossEvent.setColor(BossEvent.BossBarColor.WHITE);
     }
 
+    private void applySundered() {
+        this.bossEvent.setColor(BossEvent.BossBarColor.BLUE);
+    }
+
     private void applyEternal() {
         this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
     }
@@ -1993,11 +2477,14 @@ AttributeInstance speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
                 this.finalActTicks = 10000;
             }
             this.finalActTicks = this.isFinalAct() ? Math.min(this.finalActTicks + 1, 10000) : 0;
-            if (this.tickCount < 3 && this.getAction() != GoddessAction.UNVEILING && this.getAction() != GoddessAction.APOTHEOSIS) {
+            if (this.tickCount < 3 && this.getAction() != GoddessAction.UNVEILING && this.getAction() != GoddessAction.APOTHEOSIS
+                    && this.getAction() != GoddessAction.SUNDERING) {
                 this.unveiledTicks = this.isUnveiled() ? 10000 : 0;
+                this.sunderedTicks = this.isSundered() ? 10000 : 0;
                 this.eternalTicks = this.isEternal() ? 10000 : 0;
             }
             this.unveiledTicks = this.isUnveiled() ? Math.min(this.unveiledTicks + 1, 10000) : 0;
+            this.sunderedTicks = this.isSundered() ? Math.min(this.sunderedTicks + 1, 10000) : 0;
             this.eternalTicks = this.isEternal() ? Math.min(this.eternalTicks + 1, 10000) : 0;
 this.clientEffects();
         } else if (this.isAlive() && this.tickCount % 34 == 0 && this.getDeltaMovement().horizontalDistanceSqr() > 0.001D) {
@@ -2100,6 +2587,7 @@ this.clientEffects();
             this.holdStage();
             if (this.dyingTicks == FINALE_KILL) {
                 this.playSound(ModSounds.DEATH.get(), 4.0F, 1.0F);
+                this.playSound(ModSounds.LAST_LIGHT.get(), 10.0F, 1.0F);
             }
         }
         if (this.dyingTicks >= (finale ? FINALE_TICKS : DEATH_TICKS) && !this.isRemoved()) {
@@ -2239,6 +2727,10 @@ this.clientEffects();
         if (this.isEternal()) {
             return GoddessConfig.PHASE_5_RESISTANCE.get().floatValue();
         }
+        if (this.isSundered()) {
+            // Under the eye she is harder to harm than at any other time, whatever it is done with.
+            return GoddessConfig.SUNDERED_RESISTANCE.get().floatValue();
+        }
         if (this.isUnveiled()) {
             return GoddessConfig.PHASE_4_RESISTANCE.get().floatValue();
         }
@@ -2253,9 +2745,12 @@ this.clientEffects();
         }
         if (!source.isBypassInvul()) {
             GoddessAction action = this.getAction();
-            boolean vanished = action == GoddessAction.VEIL_STEP && this.actionTicks >= 6 && this.actionTicks <= 20;
+            boolean vanished = action == GoddessAction.VEIL_STEP && this.actionTicks >= 6 && this.actionTicks <= 20
+                    // As the giant there is nothing of her on the stage to strike.
+                    || action == GoddessAction.PUNISHMENT_OF_THE_FIVE && this.actionTicks >= 14 && this.actionTicks <= FIVE_RETURN + 8;
             if (action == GoddessAction.SPAWN || action == GoddessAction.PHASE || action == GoddessAction.FINAL_ACT
-                    || action == GoddessAction.UNVEILING || action == GoddessAction.APOTHEOSIS || vanished) {
+                    || action == GoddessAction.UNVEILING || action == GoddessAction.APOTHEOSIS
+                    || action == GoddessAction.SUNDERING || vanished) {
 return true;
             }
         }
@@ -2273,6 +2768,7 @@ return true;
         tag.putBoolean("Enraged", this.isEnraged());
         tag.putBoolean("FinalAct", this.isFinalAct());
         tag.putBoolean("Unveiled", this.isUnveiled());
+        tag.putBoolean("Sundered", this.isSundered());
         tag.putBoolean("Eternal", this.isEternal());
         ListTag dealt = new ListTag();
         for (Map.Entry<UUID, Float> entry : this.damageBy.entrySet()) {
@@ -2313,6 +2809,11 @@ return true;
         if (tag.getBoolean("Unveiled")) {
             this.entityData.set(UNVEILED, true);
             this.applyUnveiled();
+        }
+        // A last phase saved before there was a fifth had the sky still whole; it does not get it back.
+        if (tag.getBoolean("Sundered") || tag.getBoolean("Eternal")) {
+            this.entityData.set(SUNDERED, true);
+            this.applySundered();
         }
         if (tag.getBoolean("Eternal")) {
             this.entityData.set(ETERNAL, true);
@@ -2396,6 +2897,9 @@ if (this.hasCustomName()) {
 
     @Override
     public AABB getBoundingBoxForCulling() {
+        if (this.getAction() == GoddessAction.PUNISHMENT_OF_THE_FIVE) {
+            return this.getBoundingBox().inflate(48.0D, 64.0D, 48.0D);
+        }
         if (this.isEternal()) {
             return this.getBoundingBox().inflate(7.0D, 6.0D, 7.0D);
         }

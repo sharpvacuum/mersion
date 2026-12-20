@@ -42,7 +42,13 @@ public enum GoddessAction {
     // Fifth phase, and its two ultimate attacks.
     APOTHEOSIS(110),
     ETERNITY(250),
-    THOUSAND_DEATHS(280);
+    THOUSAND_DEATHS(280),
+    // The phase before the last, between the unveiling and the apotheosis: the sky is torn and something looks in.
+    // Appended, like the rest, so that the ordinals already synced stay put.
+    SUNDERING(280),
+    STRIKE_OF_LIFE_AND_DEATH(340),
+    PUNISHMENT_OF_THE_FIVE(420),
+    GAZE_OF_THE_BEYOND(380);
 
     public static final GoddessAction[] VALUES = values();
 

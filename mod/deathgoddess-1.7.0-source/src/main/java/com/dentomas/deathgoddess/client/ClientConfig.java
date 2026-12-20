@@ -14,6 +14,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.DoubleValue SCARLET_STRENGTH;
     public static final ForgeConfigSpec.BooleanValue HEARTBEAT;
     public static final ForgeConfigSpec.DoubleValue HEARTBEAT_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue EPILOGUE;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -60,6 +62,21 @@ public final class ClientConfig {
         HEARTBEAT_VOLUME = builder.comment("Volume of the heartbeat heard on the Stage, 0 to 1; 0 is silent.",
                 "Громкость сердцебиения на Сцене, от 0 до 1; 0 отключает звук.")
                 .defineInRange("volume", 0.6D, 0.0D, 1.0D);
+        builder.pop();
+
+        builder.comment("The torn sky of her fifth phase, and what follows her death.",
+                "Разорванное небо её пятой фазы и то, что следует за её смертью.")
+                .push("beyond");
+        SCREEN_SHAKE = builder.comment(
+                "Shake the screen when the hands from the sky or the piece of sky she drops land near you.",
+                "Set to false to keep the picture still (also for players prone to motion sickness).",
+                "Трясти экран, когда рядом падают руки с неба или сорванный ею кусок неба.",
+                "Значение false оставляет картинку неподвижной (в том числе для тех, кого укачивает).")
+                .define("screenShake", true);
+        EPILOGUE = builder.comment(
+                "Show the closing words and credits after she dies in her last phase. They can always be skipped with Esc.",
+                "Показывать заключительные слова и титры после её смерти в последней фазе. Их всегда можно пропустить (Esc).")
+                .define("epilogue", true);
         builder.pop();
 
         SPEC = builder.build();

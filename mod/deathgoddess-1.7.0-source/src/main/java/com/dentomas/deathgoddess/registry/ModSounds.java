@@ -47,6 +47,21 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SKY_PART = register("sky_part");
     public static final RegistryObject<SoundEvent> METEOR_FALL = register("meteor_fall");
     public static final RegistryObject<SoundEvent> METEOR_IMPACT = register("meteor_impact");
+    // The fifth phase: the sky torn open, and what comes through it.
+    public static final RegistryObject<SoundEvent> SKY_TEAR = register("sky_tear");
+    public static final RegistryObject<SoundEvent> TOTEM_BURN = register("totem_burn");
+    public static final RegistryObject<SoundEvent> FINGER_SNAP = register("finger_snap");
+    /** A heart going to stone; played by the client under the animation of it, see {@code StoneHeart}. */
+    public static final RegistryObject<SoundEvent> HEART_STONE = register("heart_stone");
+    public static final RegistryObject<SoundEvent> SKY_HANDS = register("sky_hands");
+    public static final RegistryObject<SoundEvent> HAND_SLAM = register("hand_slam");
+    public static final RegistryObject<SoundEvent> GIANT_RISE = register("giant_rise");
+    public static final RegistryObject<SoundEvent> SHARD_TEAR = register("shard_tear");
+    public static final RegistryObject<SoundEvent> SHARD_IMPACT = register("shard_impact");
+    public static final RegistryObject<SoundEvent> BEAM_OPEN = register("beam_open");
+    public static final RegistryObject<SoundEvent> BEAM_HUM = register("beam_hum");
+    /** Her end in the last phase: what is left of her going up into the light. */
+    public static final RegistryObject<SoundEvent> LAST_LIGHT = register("last_light");
     /** The toll under a full-screen warning; played by the client, see {@code DoomWarning}. */
     public static final RegistryObject<SoundEvent> WARNING = register("warning");
     /**
@@ -57,6 +72,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> MUSIC_PHASE_2 = music("music.goddess_of_death.phase_2");
     public static final RegistryObject<SoundEvent> MUSIC_PHASE_3 = music("music.goddess_of_death.phase_3");
     public static final RegistryObject<SoundEvent> MUSIC_PHASE_4 = music("music.goddess_of_death.phase_4");
+    /** What plays under the words after her death, see {@code Epilogue}. */
+    public static final RegistryObject<SoundEvent> MUSIC_EPILOGUE = music("music.goddess_of_death.epilogue");
 
     private static RegistryObject<SoundEvent> music(String path) {
         return SOUNDS.register(path, () -> new SoundEvent(DeathGoddessMod.id(path)));

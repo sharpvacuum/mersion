@@ -4,10 +4,13 @@ import com.dentomas.deathgoddess.DeathGoddessMod;
 import com.dentomas.deathgoddess.entity.DeadHand;
 import com.dentomas.deathgoddess.entity.DeathBolt;
 import com.dentomas.deathgoddess.entity.DeathSigil;
+import com.dentomas.deathgoddess.entity.EyeBeam;
 import com.dentomas.deathgoddess.entity.Fissure;
 import com.dentomas.deathgoddess.entity.GoddessOfDeath;
 import com.dentomas.deathgoddess.entity.Meteor;
 import com.dentomas.deathgoddess.entity.OmenEye;
+import com.dentomas.deathgoddess.entity.SkyHand;
+import com.dentomas.deathgoddess.entity.SkyShard;
 import com.dentomas.deathgoddess.entity.WatchingEye;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -92,6 +95,37 @@ public final class ModEntities {
                     .updateInterval(2)
                     .setShouldReceiveVelocityUpdates(true)
                     .build("meteor"));
+
+    // The three things that come out of the torn sky in her fifth phase. All are seen from the whole field.
+    public static final RegistryObject<EntityType<SkyHand>> SKY_HAND = ENTITIES.register("sky_hand",
+            () -> EntityType.Builder.<SkyHand>of(SkyHand::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build("sky_hand"));
+
+    public static final RegistryObject<EntityType<SkyShard>> SKY_SHARD = ENTITIES.register("sky_shard",
+            () -> EntityType.Builder.<SkyShard>of(SkyShard::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build("sky_shard"));
+
+    public static final RegistryObject<EntityType<EyeBeam>> EYE_BEAM = ENTITIES.register("eye_beam",
+            () -> EntityType.Builder.<EyeBeam>of(EyeBeam::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build("eye_beam"));
 
     private static EntityType.Builder<DeathBolt> bolt(float width, float height, int updateInterval) {
         return EntityType.Builder.<DeathBolt>of(DeathBolt::new, MobCategory.MISC)
