@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:end/kill_dragon",
+  "display": {
+    "icon": {
+      "item": "minecraft:bone_block"
+    },
+    "title": {
+      "translate": "advancements.deathgoddess.stage.title",
+      "color": "dark_red"
+    },
+    "description": {
+      "translate": "advancements.deathgoddess.stage.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "entered": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "deathgoddess:stage"
+      }
+    }
+  }
+}

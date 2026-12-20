@@ -1,0 +1,315 @@
+{
+  "entity.goddess_of_death.ambient": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.ambient",
+    "sounds": [
+      "deathgoddess:goddess/ambient1",
+      {
+        "name": "deathgoddess:goddess/ambient1",
+        "pitch": 0.9
+      },
+      {
+        "name": "deathgoddess:goddess/ambient1",
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.goddess_of_death.hurt": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.hurt",
+    "sounds": [
+      "deathgoddess:goddess/hurt1",
+      {
+        "name": "deathgoddess:goddess/hurt1",
+        "pitch": 0.88
+      }
+    ]
+  },
+  "entity.goddess_of_death.death": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.death",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/death",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.spawn": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.spawn",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/spawn",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.glide": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.glide",
+    "sounds": [
+      "deathgoddess:goddess/glide"
+    ]
+  },
+  "entity.goddess_of_death.sweep": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.sweep",
+    "sounds": [
+      "deathgoddess:goddess/sweep"
+    ]
+  },
+  "entity.goddess_of_death.eye_cast": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.eye_cast",
+    "sounds": [
+      "deathgoddess:goddess/eye_cast"
+    ]
+  },
+  "entity.goddess_of_death.eye_hit": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.eye_hit",
+    "sounds": [
+      "deathgoddess:goddess/eye_hit"
+    ]
+  },
+  "entity.goddess_of_death.gaze_charge": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.gaze_charge",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/gaze_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.gaze_release": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.gaze_release",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/gaze_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.strings": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.strings",
+    "sounds": [
+      "deathgoddess:goddess/strings"
+    ]
+  },
+  "entity.goddess_of_death.veil_step": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.veil_step",
+    "sounds": [
+      "deathgoddess:goddess/veil_step"
+    ]
+  },
+  "entity.goddess_of_death.phase": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.phase",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/phase",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.cast_sigil": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.cast_sigil",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/cast_sigil",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.cast_blade": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.cast_blade",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/cast_blade",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.sigil_erupt": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.sigil_erupt",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/sigil_erupt1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "deathgoddess:goddess/sigil_erupt1",
+        "pitch": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.blade_wave": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.blade_wave",
+    "sounds": [
+      "deathgoddess:goddess/blade_wave"
+    ]
+  },
+  "entity.goddess_of_death.knell": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.knell",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/knell",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.rain_fall": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.rain_fall",
+    "sounds": [
+      "deathgoddess:goddess/rain_fall"
+    ]
+  },
+  "entity.goddess_of_death.lance_form": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.lance_form",
+    "sounds": [
+      "deathgoddess:goddess/lance_form"
+    ]
+  },
+  "entity.goddess_of_death.lance_fire": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.lance_fire",
+    "sounds": [
+      "deathgoddess:goddess/lance_fire"
+    ]
+  },
+  "entity.goddess_of_death.danse": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.danse",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/danse",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.requiem_charge": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.requiem_charge",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/requiem_charge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.requiem_release": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.requiem_release",
+    "sounds": [
+      {
+        "name": "deathgoddess:goddess/requiem_release",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.goddess_of_death.reap": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.reap",
+    "sounds": [
+      "deathgoddess:goddess/reap"
+    ]
+  },
+  "entity.goddess_of_death.wither": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.wither",
+    "sounds": [
+      "deathgoddess:goddess/wither"
+    ]
+  },
+  "entity.goddess_of_death.watched": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.watched",
+    "sounds": [
+      "deathgoddess:goddess/watched"
+    ]
+  },
+  "entity.goddess_of_death.final_act": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.final_act",
+    "sounds": [
+      "deathgoddess:goddess/final_act"
+    ]
+  },
+  "entity.goddess_of_death.threads_descend": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.threads_descend",
+    "sounds": [
+      "deathgoddess:goddess/threads_descend"
+    ]
+  },
+  "entity.goddess_of_death.thread_yank": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.thread_yank",
+    "sounds": [
+      "deathgoddess:goddess/thread_yank"
+    ]
+  },
+  "entity.goddess_of_death.curtain_call": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.curtain_call",
+    "sounds": [
+      "deathgoddess:goddess/curtain_call"
+    ]
+  },
+  "entity.goddess_of_death.fissure_crack": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.fissure_crack",
+    "sounds": [
+      "deathgoddess:goddess/fissure_crack"
+    ]
+  },
+  "entity.goddess_of_death.hands_rise": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.hands_rise",
+    "sounds": [
+      "deathgoddess:goddess/hands_rise"
+    ]
+  },
+  "entity.goddess_of_death.hand_grab": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.hand_grab",
+    "sounds": [
+      "deathgoddess:goddess/hand_grab"
+    ]
+  },
+  "entity.goddess_of_death.sky_part": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.sky_part",
+    "sounds": [
+      "deathgoddess:goddess/sky_part"
+    ]
+  },
+  "entity.goddess_of_death.meteor_fall": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.meteor_fall",
+    "sounds": [
+      "deathgoddess:goddess/meteor_fall"
+    ]
+  },
+  "entity.goddess_of_death.meteor_impact": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.meteor_impact",
+    "sounds": [
+      "deathgoddess:goddess/meteor_impact"
+    ]
+  },
+  "entity.goddess_of_death.warning": {
+    "subtitle": "subtitles.deathgoddess.goddess_of_death.warning",
+    "sounds": [
+      "deathgoddess:goddess/warning"
+    ]
+  },
+  "music.goddess_of_death": {
+    "sounds": [
+      {
+        "name": "deathgoddess:music/weight_of_the_puppet_queen",
+        "stream": true
+      }
+    ]
+  },
+  "music.goddess_of_death.phase_2": {
+    "sounds": [
+      {
+        "name": "deathgoddess:music/phase_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.goddess_of_death.phase_3": {
+    "sounds": [
+      {
+        "name": "deathgoddess:music/phase_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.goddess_of_death.phase_4": {
+    "sounds": [
+      {
+        "name": "deathgoddess:music/phase_4",
+        "stream": true
+      }
+    ]
+  }
+}

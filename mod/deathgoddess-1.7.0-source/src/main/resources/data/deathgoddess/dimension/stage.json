@@ -1,0 +1,10 @@
+{
+  "type": "deathgoddess:stage",
+  "generator": {
+    "type": "deathgoddess:stage",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "deathgoddess:stage"
+    }
+  }
+}

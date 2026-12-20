@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "deathgoddess:block/veil_ns"
+    },
+    "axis=z": {
+      "model": "deathgoddess:block/veil_ew"
+    }
+  }
+}
