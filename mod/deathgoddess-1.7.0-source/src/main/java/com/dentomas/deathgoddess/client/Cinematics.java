@@ -3,7 +3,9 @@ package com.dentomas.deathgoddess.client;
 import com.dentomas.deathgoddess.DeathGoddessMod;
 import com.dentomas.deathgoddess.entity.DeathBolt;
 import com.dentomas.deathgoddess.entity.DeathMagic;
+import com.dentomas.deathgoddess.client.render.GoddessRenderer;
 import com.dentomas.deathgoddess.entity.DeathSigil;
+import com.dentomas.deathgoddess.entity.EyeBeam;
 import com.dentomas.deathgoddess.entity.GoddessAction;
 import com.dentomas.deathgoddess.entity.GoddessOfDeath;
 import com.dentomas.deathgoddess.registry.ModSounds;
@@ -16,6 +18,8 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -39,6 +43,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -91,7 +96,14 @@ private static final int TEAR = GoddessOfDeath.UNVEIL_TEAR;
     // ---- the finale, in ticks of her death
     private static final int KILL = GoddessOfDeath.FINALE_KILL;
     private static final int FINALE_END = GoddessOfDeath.FINALE_TICKS - 6;
-    private static final double START = 22.0D;
+    private static final double START = 26.0D;
+    /** After the blow, in ticks from it: her threads let go of her one by one, the eye looks at her, and the light takes her. */
+    private static final int[] THREADS_SNAP = {92, 104, 112, 120, 128};
+    private static final int LAST_THREAD = 192;
+    private static final int EYE_LOOKS = 150;
+    private static final int LIGHT_FROM = GoddessRenderer.LAST_LIGHT_FROM;
+    private static final int LIGHT_UNTIL = GoddessRenderer.LAST_LIGHT_UNTIL;
+    private static final DustParticleOptions GILT = new DustParticleOptions(new Vector3f(1.0F, 0.84F, 0.55F), 1.5F);
     private static final int RUN_FROM = 30;
     /** He stands ready from here until the run, and goes over the crescent head first between these two. */
     private static final int READY_FROM = 6;
@@ -143,6 +155,7 @@ private static final int TEAR = GoddessOfDeath.UNVEIL_TEAR;
     private static int afterglow;
     private static String[] words = new String[0];
     private static int wordsFrom;
+    private static int wordsUntil;
 
     @Nullable
     private static Puppet hero;
@@ -212,6 +225,7 @@ private static final int TEAR = GoddessOfDeath.UNVEIL_TEAR;
         minecraft.player.setXRot(seatPitch);
         minecraft.player.yRotO = seatYaw;
         minecraft.player.xRotO = seatPitch;
+        keepInTouch(minecraft);
     }
 
     /** Looks for a cinematic of hers that has begun within sight. */
@@ -260,6 +274,7 @@ bearing = which == Kind.FINALE && cast.contains("Bearing") ? cast.getFloat("Bear
         if (which == Kind.UNVEILING) {
             words = I18n.get("cinematic.deathgoddess.unveiling").split(" ");
             wordsFrom = WORDS_FROM;
+            wordsUntil = UNVEIL_END;
             // The player stays where they stood, for the shots wide enough to have them in.
             hero = puppet(minecraft, minecraft.player.getUUID());
             if (hero != null) {
@@ -268,6 +283,7 @@ bearing = which == Kind.FINALE && cast.contains("Bearing") ? cast.getFloat("Bear
         } else {
             words = I18n.get("cinematic.deathgoddess.finale").split(" ");
             wordsFrom = KILL + 34;
+            wordsUntil = KILL + 132;
             castFinale(minecraft, cast);
             flash(0x9B0A12, 1.0F);
         }
@@ -283,8 +299,13 @@ bearing = which == Kind.FINALE && cast.contains("Bearing") ? cast.getFloat("Bear
             }
         }
         minecraft.options.setCameraType(formerView);
+        // Seen through to its end, her death in the last phase is followed by the last words.
+        boolean over = kind == Kind.FINALE && clock >= FINALE_END - 3;
         forget();
         afterglow = 12;
+        if (over) {
+            Epilogue.open(minecraft);
+        }
     }
 
     private static void forget() {
@@ -682,7 +703,7 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
 
         Puppet lead = hero;
         if (lead != null) {
-            lead.place(heroAt(level, t), heroUp(t), toHer, 0.0F);
+            lead.place(heroAt(level, t), heroUp(t), toHer, watching(t, 0));
             lead.setSprinting(t > RUN_FROM && t < LEAP_FROM);
             lead.act(heroStance(t));
             lead.flip(heroFlip(t));
@@ -702,7 +723,7 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
         }
         for (int i = 0; i < others.size(); i++) {
             Puppet other = others.get(i);
-            other.place(otherAt(level, i, t), otherUp(i, t), toHer, 0.0F);
+            other.place(otherAt(level, i, t), otherUp(i, t), toHer, watching(t, i + 1));
             other.setSprinting(t > RUN_FROM && t < STRUCK[i]);
             other.act(otherStance(i, t));
             other.flip(otherFlip(i, t));
@@ -828,6 +849,140 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
             // The eyes go out one by one.
             burst(level, CRIMSON, at(0.0D, 0.0D, 3.0D - (t - KILL) * 0.03D), 4, 1.4D, 0.1D);
         }
+        if (t > KILL) {
+            lastLight(level, t - KILL);
+        }
+    }
+
+    /** How far up her threads have hauled her so many ticks after the blow, in blocks; the same curve her animation follows. */
+    private static double hauled(float c) {
+        float[] ticks = {0.0F, 40.0F, 84.0F, 112.0F, 160.0F, 200.0F, 260.0F, 330.0F};
+        float[] blocks = {0.0F, -0.5F, -0.56F, 0.75F, 1.75F, 2.1F, 2.75F, 3.4F};
+        for (int i = 1; i < ticks.length; i++) {
+            if (c <= ticks[i]) {
+                return Mth.lerp((c - ticks[i - 1]) / (ticks[i] - ticks[i - 1]), blocks[i - 1], blocks[i]);
+            }
+        }
+        return blocks[blocks.length - 1];
+    }
+
+    /** A ring of particles on the flat, thrown outward. */
+    private static void ring(ClientLevel level, ParticleOptions type, Vec3 center, double radius, int count, double speed) {
+        for (int i = 0; i < count; i++) {
+            double angle = Math.PI * 2.0D * (i + Math.random()) / count;
+            level.addParticle(type, true, center.x + Math.cos(angle) * radius, center.y, center.z + Math.sin(angle) * radius,
+                    Math.cos(angle) * speed, 0.0D, Math.sin(angle) * speed);
+        }
+    }
+
+    /**
+     * Her end, after the blow: everything that her own animation and the sky do not show by themselves.
+     * She folds over the wound and it pours out of her; the threads that held her up through the whole
+     * fight let go one at a time; the eye beyond the sky looks at her once more; and then, from the
+     * feet up, she is light, and then she is not there.
+     */
+    private static void lastLight(ClientLevel level, int c) {
+        double lift = hauled(c);
+        Vec3 chest = at(0.0D, 0.0D, 2.4D + lift);
+        if (c >= 40 && c < 92) {
+            // Doubled over: the dark she was full of runs out of her and spreads on the ground.
+            if (c == 40) {
+                sound(chest, ModSounds.HURT.get(), 3.0F, 0.6F);
+            }
+            if (c % 2 == 0) {
+                burst(level, DARK, at(0.7D, 0.0D, 2.2D + lift), 3, 0.7D, 0.04D);
+                level.addParticle(ParticleTypes.LARGE_SMOKE, true, origin.x + (Math.random() - 0.5D), origin.y + 2.0D,
+                        origin.z + (Math.random() - 0.5D), 0.0D, -0.08D, 0.0D);
+            }
+            if (c % 4 == 0) {
+                ring(level, ParticleTypes.SMOKE, at(0.0D, 0.0D, 0.15D), 0.8D + (c - 40) * 0.11D, 16, 0.02D);
+            }
+        }
+        for (int i = 0; i <= THREADS_SNAP.length; i++) {
+            int when = i < THREADS_SNAP.length ? THREADS_SNAP[i] : LAST_THREAD;
+            if (c != when) {
+                continue;
+            }
+            // A thread parts: the sound of it, and the loose end falling out of the sky past her.
+            sound(chest, ModSounds.THREAD_YANK.get(), 2.5F, i < THREADS_SNAP.length ? 0.75F + i * 0.09F : 0.55F);
+            double side = (i % 2 == 0 ? -1.0D : 1.0D) * (0.9D + (i % 3) * 0.45D);
+            Vec3 wrist = at(0.2D, side, 3.2D + lift);
+            for (int k = 0; k < 30; k++) {
+                level.addParticle(DARK, true, wrist.x + (Math.random() - 0.5D) * 0.15D, wrist.y + k * 0.55D,
+                        wrist.z + (Math.random() - 0.5D) * 0.15D, 0.0D, -0.05D - k * 0.006D, 0.0D);
+            }
+            burst(level, SHRED, wrist, 8, 0.5D, 0.1D);
+            shake = Math.max(shake, 0.45F);
+        }
+        if (c == EYE_LOOKS) {
+            // What watched the whole fight looks at her alone.
+            prop(level, EyeBeam.show(level, at(0.0D, 0.0D, 0.0D), 26, LIGHT_UNTIL - EYE_LOOKS + 8, 2.6F), KILL + LIGHT_UNTIL + 10);
+            sound(at(0.0D, 0.0D, 12.0D), ModSounds.BEAM_OPEN.get(), 4.0F, 0.6F);
+        }
+        if (c >= LIGHT_FROM && c < LIGHT_UNTIL) {
+            // The line between what is still her and what is already light climbs her; everything above it sheds motes.
+            float taken = (c - LIGHT_FROM) / (float) (LIGHT_UNTIL - LIGHT_FROM);
+            double line = Mth.lerp(taken, 0.5D, 12.5D);
+            double reach = line < lift + 2.0D ? 1.2D : 3.2D;
+            for (int i = 0; i < 9; i++) {
+                double angle = Math.random() * Math.PI * 2.0D;
+                double radius = Math.sqrt(Math.random()) * reach;
+                double x = origin.x + Math.cos(angle) * radius;
+                double z = origin.z + Math.sin(angle) * radius;
+                double y = origin.y + line + (Math.random() - 0.3D) * 0.8D;
+                switch (i % 3) {
+                    case 0 -> level.addParticle(ParticleTypes.END_ROD, true, x, y, z, Math.cos(angle) * 0.01D,
+                            0.05D + Math.random() * 0.12D, Math.sin(angle) * 0.01D);
+                    case 1 -> level.addParticle(GILT, true, x, y, z, 0.0D, 0.0D, 0.0D);
+                    default -> level.addParticle(ParticleTypes.WHITE_ASH, true, x, y, z, 0.0D, 0.04D, 0.0D);
+                }
+            }
+            if (c % 3 == 0) {
+                // And what she kept all this time goes up past her, out through the wound in the sky.
+                level.addParticle(ParticleTypes.SOUL, true, origin.x + (Math.random() - 0.5D) * 2.4D, origin.y + 0.4D + Math.random() * line,
+                        origin.z + (Math.random() - 0.5D) * 2.4D, 0.0D, 0.16D + Math.random() * 0.14D, 0.0D);
+            }
+            if (c % 10 == 0) {
+                ring(level, ParticleTypes.END_ROD, at(0.0D, 0.0D, 0.2D), 1.4D, 14, 0.07D);
+            }
+        }
+        if (c == LIGHT_UNTIL) {
+            // Gone. A light with nothing in the middle of it, and a wind outward along the ground.
+            flash(0xFFF2DC, 1.0F);
+            shake = Math.max(shake, 1.8F);
+            Vec3 last = at(0.0D, 0.0D, 4.0D + lift);
+            burst(level, ParticleTypes.END_ROD, last, 160, 2.5D, 0.5D);
+            burst(level, GILT, last, 120, 5.0D, 0.0D);
+            ring(level, ParticleTypes.END_ROD, at(0.0D, 0.0D, 0.3D), 1.5D, 70, 0.55D);
+            ring(level, ParticleTypes.POOF, at(0.0D, 0.0D, 0.2D), 2.5D, 50, 0.4D);
+            ring(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, at(0.0D, 0.0D, 0.2D), 3.5D, 40, 0.22D);
+        }
+        if (c > LIGHT_UNTIL && c % 2 == 0) {
+            // What is left of her comes down as ash, over everyone who was there.
+            for (int i = 0; i < 5; i++) {
+                level.addParticle(i == 0 ? GILT : ParticleTypes.WHITE_ASH, true, origin.x + (Math.random() - 0.5D) * 26.0D,
+                        origin.y + 3.0D + Math.random() * 9.0D, origin.z + (Math.random() - 0.5D) * 26.0D, 0.0D, -0.03D, 0.0D);
+            }
+        }
+    }
+
+    /** How far each of them has lifted their head to watch her go, in degrees: one after another, not as one. */
+    private static float watching(int t, int who) {
+        return -30.0F * smooth((t - KILL - 100 - who * 9) / 40.0F);
+    }
+
+    /**
+     * While a cinematic holds the camera the game stops telling the server where the player is, and a
+     * player it caught in the air would hang there on the server until it is over. A server that does
+     * not allow flight throws out anyone who hangs in the air for four seconds, so the player's own
+     * body, which is still falling on this side, goes on being reported.
+     */
+    private static void keepInTouch(Minecraft minecraft) {
+        LocalPlayer player = minecraft.player;
+        if (player != null && !player.isPassenger() && player.connection != null) {
+            player.connection.send(new ServerboundMovePlayerPacket.PosRot(player.getX(), player.getY(), player.getZ(), seatYaw,
+                    seatPitch, player.isOnGround()));
+        }
     }
 
     private static Shot finaleShot(int t) {
@@ -859,15 +1014,37 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
         }
         if (t < KILL) {
             // From the side: the two of them face to face, and the blade going in between.
-            return new Shot(6, glide(t, LEAP_UNTIL + 4, KILL, at(1.5D, 3.6D, 4.5D), at(1.0D, 2.7D, 4.2D)), at(0.3D, 0.0D, 3.75D),
+            return new Shot(6, glide(t, LEAP_UNTIL + 4, KILL, at(4.9D, 2.9D, 3.3D), at(3.7D, 2.2D, 3.5D)), at(0.4D, 0.0D, 3.6D),
                     (float) glide(t, LEAP_UNTIL + 4, KILL, 52.0D, 42.0D));
 }
+        float c = t - KILL;
         if (t < LAND_UNTIL + 4) {
             return new Shot(7, at(8.5D, -3.4D, 0.9D), glide(t, KILL, LAND_UNTIL, at(0.4D, 0.0D, 3.4D), at(1.5D, 0.0D, 2.2D)), 66.0F);
         }
-        // Back and up, over all of them, as she comes down.
-        return new Shot(8, glide(t, LAND_UNTIL + 4, FINALE_END, at(9.5D, -3.6D, 1.4D), at(15.0D, -6.0D, 7.0D)),
-                glide(t, LAND_UNTIL + 4, FINALE_END, at(1.0D, 0.0D, 2.0D), at(1.5D, 0.0D, 1.0D)), 62.0F);
+        if (c < 92) {
+            // In, slowly, on her folded over what was done to her.
+            return new Shot(8, glide(t, LAND_UNTIL + 4, KILL + 92, at(9.5D, -3.6D, 1.4D), at(6.2D, -2.2D, 1.7D)),
+                    at(0.4D, 0.0D, 2.3D), (float) glide(t, LAND_UNTIL + 4, KILL + 92, 62.0D, 54.0D));
+        }
+        if (c < EYE_LOOKS) {
+            // From the ground at her feet: the threads going one by one, and far above them what is watching.
+            return new Shot(9, glide(t, KILL + 92, KILL + EYE_LOOKS, at(4.6D, 2.4D, 0.5D), at(3.6D, 1.6D, 0.7D)),
+                    glide(t, KILL + 92, KILL + EYE_LOOKS, at(0.0D, 0.0D, 4.6D), at(0.0D, 0.0D, 7.0D)), 76.0F);
+        }
+        if (c < LIGHT_FROM + 36) {
+            // Round her as the eye finds her and the light starts at her feet.
+            return new Shot(10, glide(t, KILL + EYE_LOOKS, KILL + LIGHT_FROM + 36, at(10.5D, 8.0D, 2.6D), at(5.0D, 11.5D, 5.5D)),
+                    at(0.0D, 0.0D, 4.4D), 64.0F);
+        }
+        if (c < LIGHT_UNTIL + 8) {
+            // Over the shoulders of the ones who did it, as she goes.
+            Vec3 held = at(0.0D, 0.0D, 4.6D + hauled(c));
+            return new Shot(11, glide(t, KILL + LIGHT_FROM + 36, KILL + LIGHT_UNTIL + 8, at(11.5D, 1.9D, 2.3D), at(14.5D, 2.6D, 3.0D)),
+                    held, (float) glide(t, KILL + LIGHT_FROM + 36, KILL + LIGHT_UNTIL + 8, 58.0D, 66.0D));
+        }
+        // And up, from where she was, to the eye shutting and the sky closing over it.
+        return new Shot(12, at(15.0D, 2.6D, 3.0D), glide(t, KILL + LIGHT_UNTIL + 8, FINALE_END,
+                at(0.0D, 0.0D, 8.0D), at(-6.0D, 0.0D, 34.0D)), 70.0F);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -929,7 +1106,13 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
 
     @SubscribeEvent
     public static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        if (kind != null) {
+        Minecraft minecraft = Minecraft.getInstance();
+        // Nothing is clicked from a cinematic's camera, and nobody ever strikes themselves or a puppet: a server
+        // answers a blow aimed at the one who struck it by throwing that player out.
+        boolean away = minecraft.getCameraEntity() instanceof CinematicCamera;
+        boolean self = minecraft.hitResult instanceof EntityHitResult hit
+                && (hit.getEntity() == minecraft.player || hit.getEntity() instanceof Puppet);
+        if (kind != null || away || self) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }
@@ -988,7 +1171,7 @@ return new Shot(1, glide(t, TEAR + 40, UNVEIL_END - 16, at(1.75D, 0.2D, 4.2D), a
         Font font = Minecraft.getInstance().font;
         String whole = String.join(" ", words);
         float scale = Math.min(2.5F, width * 0.8F / Math.max(1, font.width(whole)));
-        float fade = Mth.clamp((end - 1 - t) / 6.0F, 0.0F, 1.0F);
+        float fade = Mth.clamp((Math.min(end, wordsUntil) - 1 - t) / 10.0F, 0.0F, 1.0F);
 if (fade <= 0.0F) {
             return;
         }

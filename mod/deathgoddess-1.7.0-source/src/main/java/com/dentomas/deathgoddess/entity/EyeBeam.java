@@ -73,6 +73,19 @@ public class EyeBeam extends Entity {
         return beam;
     }
 
+    /**
+     * A gaze made only to be seen: it is not put into the level, strikes nothing and makes no sound.
+     * For the cinematic of her death, where the eye looks at her one last time.
+     */
+    public static EyeBeam show(Level level, Vec3 at, int warmup, int life, float radius) {
+        EyeBeam beam = new EyeBeam(ModEntities.EYE_BEAM.get(), level);
+        beam.setPos(at.x, at.y, at.z);
+        beam.entityData.set(RADIUS, radius);
+        beam.entityData.set(WARMUP, warmup);
+        beam.entityData.set(LIFE, Math.max(life, warmup + FADE_TICKS));
+        return beam;
+    }
+
     /** A gaze that follows {@code hunted} at {@code speed} blocks a tick. */
     public static EyeBeam hunt(Level level, @Nullable LivingEntity owner, Vec3 at, LivingEntity hunted, int warmup, int life,
                                float radius, double speed, float damage) {

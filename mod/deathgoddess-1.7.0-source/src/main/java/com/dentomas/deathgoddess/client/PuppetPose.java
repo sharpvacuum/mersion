@@ -123,14 +123,15 @@ final class PuppetPose {
     private static void run(float[][] out, float stride) {
         float swing = cos(stride);
         float beat = cos(2.0F * stride);
-        // Forward over the hips, and a little further each time a foot drives off.
-        trunk(out, LEG, 0.0F, 0.54F + 0.05F * beat, -0.3F * swing);
-        turn(out[HEAD], -0.24F + 0.03F * beat, 0.0F, 0.0F);
-        turn(out[MAIN_LEG], 0.1F + 1.12F * swing, 0.0F, 0.04F);
-        turn(out[OFF_LEG], 0.1F - 1.12F * swing, 0.0F, -0.04F);
-        // The weapon is carried low and behind, hardly moving; the free arm does the work of both.
-        turn(out[MAIN_ARM], 1.0F + 0.09F * beat, 0.12F, 0.42F + 0.05F * sin(stride));
-        turn(out[OFF_ARM], -0.3F + 1.0F * swing, 0.0F, -0.1F + 0.12F * swing);
+        // Forward over the hips, and a little further each time a foot drives off; the shoulders answer the legs.
+        trunk(out, LEG, 0.0F, 0.3F + 0.04F * beat, -0.2F * swing);
+        turn(out[HEAD], -0.2F + 0.03F * beat, 0.14F * swing, 0.0F);
+        turn(out[MAIN_LEG], 0.06F + 1.0F * swing, 0.0F, 0.03F);
+        turn(out[OFF_LEG], 0.06F - 1.0F * swing, 0.0F, -0.03F);
+        // Each arm against its own leg, as anyone runs. The weapon arm is held a little shorter and
+        // lower, point forward, so the blade rides beside the hip instead of flailing or dragging.
+        turn(out[MAIN_ARM], -0.42F - 0.62F * swing, -0.1F, 0.14F);
+        turn(out[OFF_ARM], -0.2F + 1.05F * swing, 0.0F, -0.12F);
     }
 
     private static void tuck(float[][] out) {

@@ -24,6 +24,14 @@ final class PuppetModel extends PlayerModel<AbstractClientPlayer> {
     @Override
     public void setupAnim(AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
+        // The game only sets what a player's own bearing uses. Whatever a stance moved besides (the trunk fore and
+        // aft, the hips, every roll) would otherwise still be where the last frame, or the last puppet, left it.
+        this.head.resetPose();
+        this.body.resetPose();
+        this.rightArm.resetPose();
+        this.leftArm.resetPose();
+        this.rightLeg.resetPose();
+        this.leftLeg.resetPose();
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         if (!(player instanceof Puppet puppet)) {
             return;

@@ -154,7 +154,8 @@ public final class BossMusic {
         GoddessAction action = boss.getAction();
         return action == GoddessAction.PHASE && !boss.isEnraged()
                 || action == GoddessAction.FINAL_ACT && !boss.isFinalAct()
-                || action == GoddessAction.UNVEILING && !boss.isUnveiled();
+                || action == GoddessAction.UNVEILING && !boss.isUnveiled()
+                || action == GoddessAction.SUNDERING && !boss.isSundered();
     }
 
     @Nullable

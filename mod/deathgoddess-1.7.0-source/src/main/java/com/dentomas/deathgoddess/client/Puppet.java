@@ -141,7 +141,7 @@ final class Puppet extends RemotePlayer {
         float rad = yaw * Mth.DEG_TO_RAD;
         float aside = (float) (-dx * Mth.cos(rad) - dz * Mth.sin(rad));
         this.bankO = this.bank;
-        this.bank += (Mth.clamp(-aside * 44.0F, -28.0F, 28.0F) - this.bank) * 0.5F;
+        this.bank += (Mth.clamp(-aside * 30.0F, -13.0F, 13.0F) - this.bank) * 0.35F;
         this.flingO = this.fling;
         this.aloftO = this.aloft;
         this.aloft = (float) up;
